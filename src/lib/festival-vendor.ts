@@ -3,6 +3,7 @@ import { orgPath } from "./org-paths";
 export type VendorBusiness = {
   id: string; name: string; slug: string; subtype: string | null;
   avatar_url: string | null; tagline: string | null; bio: string | null;
+  website: string | null;
 };
 
 export function mentionQuery(value: string): string | null {
@@ -25,11 +26,11 @@ export function linkVendorBusiness(form: Record<string, string>, business: Vendo
     image: business.avatar_url || "",
     category: business.subtype || "",
     description: business.tagline || business.bio || "",
-    website: orgPath("business", business.slug),
+    website: business.website?.trim() || "",
   };
 }
 
 export function unlinkVendorBusiness(form: Record<string, string>, name: string) {
   const previousPage = form['organization_slug'] ? orgPath("business", form['organization_slug']) : null;
-  return { ...form, name, organization_id: "", organization_slug: "", website: form['website'] === previousPage ? "" : form['website'] || "" };
+  return { ...form, name, organization_id: "", organization_slug: "", website: form['organization_id'] || form['website'] === previousPage ? "" : form['website'] || "" };
 }

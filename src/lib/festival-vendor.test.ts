@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { linkVendorBusiness, mentionQuery, unlinkVendorBusiness, vendorBusinessSearch } from "./festival-vendor";
 
-const business = { id: "business-id", name: "Existing Business", slug: "existingbusiness", subtype: "Food", avatar_url: "logo.jpg", tagline: "Fresh food", bio: "Full bio" };
+const business = { id: "business-id", name: "Existing Business", slug: "existingbusiness", subtype: "Food", avatar_url: "logo.jpg", tagline: "Fresh food", bio: "Full bio", website: "https://existingbusiness.com" };
 describe("festival vendor business mentions", () => {
   it("searches with @ while leaving outside vendor names manual", () => {
     expect(mentionQuery("@Existing")).toBe("Existing");
@@ -13,7 +13,7 @@ describe("festival vendor business mentions", () => {
     expect(vendorBusinessSearch("Brother Nance")).toBe("name.ilike.%Brother Nance%,slug.ilike.%BrotherNance%");
   });
   it("links a selected business and fills its existing details", () => {
-    expect(linkVendorBusiness({}, business)).toEqual({ name: "Existing Business", organization_id: "business-id", organization_slug: "existingbusiness", image: "logo.jpg", category: "Food", description: "Fresh food", website: "/b/existingbusiness" });
+    expect(linkVendorBusiness({}, business)).toEqual({ name: "Existing Business", organization_id: "business-id", organization_slug: "existingbusiness", image: "logo.jpg", category: "Food", description: "Fresh food", website: "https://existingbusiness.com" });
   });
   it("replaces the previous photo when selecting another business", () => {
     const previous = unlinkVendorBusiness({ image: "previous-logo.jpg" }, "@Existing");
@@ -26,7 +26,10 @@ describe("festival vendor business mentions", () => {
     expect(linkVendorBusiness({ description: "Previous vendor bio" }, business).description).toBe("Fresh food");
   });
   it("replaces the previous website when selecting another business", () => {
-    expect(linkVendorBusiness({ website: "/b/previousbusiness" }, business).website).toBe("/b/existingbusiness");
+    expect(linkVendorBusiness({ website: "/b/previousbusiness" }, business).website).toBe("https://existingbusiness.com");
+  });
+  it("leaves Website blank when the selected business has no actual website", () => {
+    expect(linkVendorBusiness({ website: "https://previousbusiness.com" }, { ...business, website: null }).website).toBe("");
   });
   it("keeps the festival booth number when replacing business details", () => {
     expect(linkVendorBusiness({ booth: "4" }, business)).toMatchObject({ booth: "4" });

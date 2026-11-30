@@ -25,7 +25,7 @@ export function VendorBusinessField({ form, onChange }: {
     setActive(0);
     const timer = setTimeout(async () => {
       let request = supabase.from("organizations")
-        .select("id,name,slug,subtype,avatar_url,tagline,bio")
+        .select("id,name,slug,subtype,avatar_url,tagline,bio,website")
         .in("type", ["business", "arts_org"]).eq("is_public", true).eq("hidden_from_showcase", false)
         .order("name").limit(12);
       if (query) request = request.or(vendorBusinessSearch(query));
