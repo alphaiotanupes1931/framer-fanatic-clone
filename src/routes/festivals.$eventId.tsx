@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCachedFetch } from "@/hooks/use-cached-fetch";
 import { pageHead } from "@/lib/seo";
 import { orgPath } from "@/lib/org-paths";
+import { vendorBusinessSlug } from "@/lib/festival-vendor";
 import { externalShare } from "@/lib/share-preview";
 import { siteUrl, titleCase } from "@/lib/utils";
 import { ShareToUsersDialog } from "@/components/share-to-users-dialog";
@@ -591,17 +592,24 @@ function GalleryUploadButton({ onAdd }: { onAdd: (path: string) => void | Promis
   );
 }
 
-function ListColumn({ title, items }: { title: string; items: string[] }) {
+function ListColumn({ title, items }: { title: string; items: VendorItem[] }) {
   if (items.length === 0) return null;
   return (
     <div>
       <h4 className="text-xs font-bold uppercase tracking-wide text-orange">{title}</h4>
       <ul className="mt-2 space-y-1.5">
-        {items.map((it) => (
-          <li key={it} className="text-sm text-foreground">
-            {it}
-          </li>
-        ))}
+        {items.map((item, index) => {
+          const slug = vendorBusinessSlug(item);
+          return (
+            <li key={`${item.organization_id || item.name}-${index}`} className="text-sm text-foreground">
+              {slug ? (
+                <Link to="/b/$slug" params={{ slug }} className="underline decoration-border underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {item.name}
+                </Link>
+              ) : item.name}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -1121,8 +1129,8 @@ function FestivalDetailPage() {
 
               {(vendors.length > 0 || food.length > 0) && (
                 <div className="grid gap-6 border-t border-border pt-8 sm:grid-cols-2">
-                  <ListColumn title="Vendors" items={vendors.map((v) => v.name)} />
-                  <ListColumn title="Food + Drink" items={food.map((v) => v.name)} />
+                  <ListColumn title="Vendors" items={vendors} />
+                  <ListColumn title="Food + Drink" items={food} />
                 </div>
               )}
             </section>

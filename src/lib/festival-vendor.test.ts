@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { linkVendorBusiness, mentionQuery, unlinkVendorBusiness, vendorBusinessSearch } from "./festival-vendor";
+import { linkVendorBusiness, mentionQuery, unlinkVendorBusiness, vendorBusinessSearch, vendorBusinessSlug } from "./festival-vendor";
 
 const business = { id: "business-id", name: "Existing Business", slug: "existingbusiness", subtype: "Food", avatar_url: "logo.jpg", tagline: "Fresh food", bio: "Full bio", website: "https://existingbusiness.com" };
 describe("festival vendor business mentions", () => {
+  it("links tagged vendors to their selected business page", () => {
+    expect(vendorBusinessSlug(linkVendorBusiness({}, business))).toBe("existingbusiness");
+  });
+  it("leaves manually entered vendors without a business link", () => {
+    expect(vendorBusinessSlug(unlinkVendorBusiness(linkVendorBusiness({}, business), "Outside vendor"))).toBeNull();
+    expect(vendorBusinessSlug({ organization_id: "", organization_slug: "existingbusiness" })).toBeNull();
+    expect(vendorBusinessSlug({ organization_id: "business-id", organization_slug: "" })).toBeNull();
+  });
   it("searches with @ while leaving outside vendor names manual", () => {
     expect(mentionQuery("@Existing")).toBe("Existing");
     expect(mentionQuery("@")).toBe("");

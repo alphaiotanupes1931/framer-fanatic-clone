@@ -29,5 +29,5 @@
 - Artwork and profile file reads require exact bucket-qualified references and verified uploader ownership (including assigned page staff), so linking another user's private file cannot publish it.
 - The Videos directory uses account-scoped infinite queries with 24-row pages, lookahead, stable ordering and database-side filters, so all matching videos remain browsable without loading the entire catalog at once.
 - Calendar, Events directory and festival featured cards share the controlled calendar event preview, so event opening and navigation stay consistent without importing a route into another route.
-- Festival vendor editors share the business autocomplete and persist linked page IDs/slugs in existing vendor JSON, so both editing paths preserve mentions without changing event permissions or requiring new tables.
+- Festival vendor editors share the business autocomplete and persist linked page IDs/slugs in existing vendor JSON; overview lists retain those references for business links while manual names stay plain text, without changing event permissions or requiring new tables.
 - Vendor autocomplete matches public business-directory names and handles, and retains the original avatar reference for the shared image resolver, because private-bucket files must not be converted to public download URLs.

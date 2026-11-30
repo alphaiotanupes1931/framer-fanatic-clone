@@ -11,6 +11,10 @@ export function mentionQuery(value: string): string | null {
   return trimmed.startsWith("@") ? trimmed.slice(1).trim() : null;
 }
 
+export function vendorBusinessSlug(vendor: { organization_id: string; organization_slug: string }): string | null {
+  return vendor.organization_id.trim() && vendor.organization_slug.trim() ? vendor.organization_slug.trim() : null;
+}
+
 export function vendorBusinessSearch(query: string): string {
   const name = query.replace(/[%_\\(),."']/g, " ").replace(/\s+/g, " ").trim();
   const handle = query.replace(/[^a-z0-9]/gi, "");
