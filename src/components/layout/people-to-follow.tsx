@@ -81,7 +81,7 @@ export function PeopleToFollowRow({ userId }: { userId: string }) {
         <UserPlus className="h-4 w-4 text-slate-700" />
         <h3 className="text-sm font-semibold tracking-tight text-slate-900">People to Follow</h3>
       </div>
-      <div className="scrollbar-hide -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+      <div className="scrollbar-hide flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2">
         {data.map((p) => {
           const name = titleCase(p.display_name || p.username || "");
           return (

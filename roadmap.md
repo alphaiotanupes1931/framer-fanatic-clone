@@ -5,6 +5,8 @@
 - [x] Redesign Updates tab to match reference screenshot and seed sample content
 
 ## Active
+- [ ] Give every festival activation its own RSVP. Blocked: awaiting the choice between an on-site attendee list and an organizer-supplied registration link.
+- [x] Add phone breathing room to the home feed and remove the recommendation row's negative outer margins. Preview builds successfully; signed-in visual verification is unavailable because the requesting user has no matching account and the feed redirects to sign-in.
 - [x] Add existing-business @ mentions to both festival vendor editing paths, preserving manual vendors and linking business names on attendee cards. Four rule tests pass; signed-in desktop/mobile checks confirm real business suggestions, name/category/photo/page autofill, keyboard selection, unlinking, manual entry and no-match states. No festival content was published or changed during testing.
 - [ ] Verify a linked vendor saves to a festival and opens its business page after reload. Blocked: no real vendor assignment was supplied, and the current account has no owned festival; inventing an affiliation or publishing a sample festival would alter real content.
 - [x] Make Events page cards open the shared calendar popup. All five current event cards pass desktop/mobile opening and closing, next/previous and Escape checks; full-event navigation and event photo rendering pass without runtime errors or horizontal overflow.

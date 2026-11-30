@@ -371,7 +371,7 @@ function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="w-full space-y-4 sm:space-y-5">
+      <div className="w-full space-y-5 px-2 sm:space-y-5 sm:px-0">
         <HeroBanner
           title="Planet Baltimore"
           subtitle="Baltimore. Your community. Your feed."
