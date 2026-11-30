@@ -592,11 +592,14 @@ function GalleryUploadButton({ onAdd }: { onAdd: (path: string) => void | Promis
   );
 }
 
-function ListColumn({ title, items }: { title: string; items: VendorItem[] }) {
+function ListColumn({ title, items, onEdit }: { title: string; items: VendorItem[]; onEdit?: () => void }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <h4 className="text-xs font-bold uppercase tracking-wide text-orange">{title}</h4>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <h4 className="min-w-0 text-xs font-bold uppercase tracking-wide text-orange">{title}</h4>
+        {onEdit && <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={`Edit ${title}`} title={`Edit ${title}`} onClick={onEdit}><Pencil /></Button>}
+      </div>
       <ul className="mt-2 space-y-1.5">
         {items.map((item, index) => {
           const slug = vendorBusinessSlug(item);
@@ -1129,8 +1132,8 @@ function FestivalDetailPage() {
 
               {(vendors.length > 0 || food.length > 0) && (
                 <div className="grid gap-6 border-t border-border pt-8 sm:grid-cols-2">
-                  <ListColumn title="Vendors" items={vendors} />
-                  <ListColumn title="Food + Drink" items={food} />
+                  <ListColumn title="Vendors" items={vendors} {...(showCreatorTools ? { onEdit: () => scrollTo("vendors") } : {})} />
+                  <ListColumn title="Food + Drink" items={food} {...(showCreatorTools ? { onEdit: () => scrollTo("food") } : {})} />
                 </div>
               )}
             </section>
@@ -1247,6 +1250,7 @@ function FestivalDetailPage() {
                 canEdit={showCreatorTools}
                 addLabel="Add vendor"
                 dialogTitle="Vendor"
+                showEditButton
                 fields={VENDOR_FIELDS}
                 onChange={(next) => saveDetails({ vendors: next })}
                 emptyState={<div className="mt-4"><TabEmpty message="Vendors have not been announced yet." /></div>}
@@ -1262,6 +1266,7 @@ function FestivalDetailPage() {
                   canEdit={showCreatorTools}
                   addLabel="Add food or drink"
                   dialogTitle="Food and drink vendor"
+                  showEditButton
                   fields={FOOD_FIELDS}
                   onChange={(next) => saveDetails({ food: next })}
                   emptyState={<TabEmpty message="Food and drink vendors have not been announced yet." />}

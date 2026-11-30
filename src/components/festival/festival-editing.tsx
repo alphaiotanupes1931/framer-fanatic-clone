@@ -315,6 +315,7 @@ export function EditableList<T extends ItemRecord>({
   renderItem,
   reorderable = false,
   listClassName,
+  showEditButton = false,
 }: {
   items: T[];
   canEdit: boolean;
@@ -326,6 +327,7 @@ export function EditableList<T extends ItemRecord>({
   renderItem: (item: T, index: number) => React.ReactNode;
   reorderable?: boolean;
   listClassName?: string;
+  showEditButton?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [editIndex, setEditIndex] = useState<number | null>(null);
@@ -411,9 +413,15 @@ export function EditableList<T extends ItemRecord>({
               )}
               <div className={canDrag ? "min-w-0 flex-1" : "contents"}>{rendered}</div>
               {canEdit && (
+                <div className="absolute right-2 top-2 z-20 flex shrink-0 items-center gap-1">
+                  {showEditButton && (
+                    <Button type="button" variant="secondary" size="icon-sm" className="rounded-full" aria-label={`Edit ${item.name ?? item.title ?? "item"}`} title={`Edit ${item.name ?? item.title ?? "item"}`} onClick={() => { setEditIndex(index); setOpen(true); }}>
+                      <Pencil />
+                    </Button>
+                  )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="secondary" size="icon-sm" className="absolute right-2 top-2 rounded-full bg-foreground/70 text-background hover:bg-foreground" aria-label={`Manage ${item.name ?? item.title ?? "item"}`}>
+                    <Button type="button" variant="secondary" size="icon-sm" className="rounded-full bg-foreground/70 text-background" aria-label={`Manage ${item.name ?? item.title ?? "item"}`}>
                       <MoreVertical />
                     </Button>
                   </DropdownMenuTrigger>
@@ -422,6 +430,7 @@ export function EditableList<T extends ItemRecord>({
                     <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(index)}><Trash2 /> Remove</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                </div>
               )}
             </div>
             );

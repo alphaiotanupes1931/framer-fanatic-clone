@@ -6,6 +6,12 @@ describe("festival vendor business mentions", () => {
   it("links tagged vendors to their selected business page", () => {
     expect(vendorBusinessSlug(linkVendorBusiness({}, business))).toBe("existingbusiness");
   });
+  it("converts an existing manual vendor to a business while keeping its booth", () => {
+    const manualVendor = { name: "Outside vendor", organization_id: "", organization_slug: "", image: "old-photo.jpg", category: "Art", description: "Old description", website: "https://oldvendor.com", booth: "14" };
+    const edited = linkVendorBusiness(manualVendor, business);
+    expect(edited).toMatchObject({ name: "Existing Business", organization_id: "business-id", organization_slug: "existingbusiness", image: "logo.jpg", category: "Food", description: "Fresh food", website: "https://existingbusiness.com", booth: "14" });
+    expect(vendorBusinessSlug(edited)).toBe("existingbusiness");
+  });
   it("leaves manually entered vendors without a business link", () => {
     expect(vendorBusinessSlug(unlinkVendorBusiness(linkVendorBusiness({}, business), "Outside vendor"))).toBeNull();
     expect(vendorBusinessSlug({ organization_id: "", organization_slug: "existingbusiness" })).toBeNull();
