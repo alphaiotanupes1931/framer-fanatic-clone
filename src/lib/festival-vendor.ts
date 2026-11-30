@@ -22,9 +22,9 @@ export function linkVendorBusiness(form: Record<string, string>, business: Vendo
     name: business.name,
     organization_id: business.id,
     organization_slug: business.slug,
-    image: form['image'] || business.avatar_url || "",
-    category: form['category'] || business.subtype || "",
-    description: form['description'] || business.tagline || business.bio || "",
+    image: business.avatar_url || "",
+    category: business.subtype || "",
+    description: business.tagline || business.bio || "",
     website: orgPath("business", business.slug),
   };
 }

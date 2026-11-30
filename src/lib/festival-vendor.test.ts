@@ -15,8 +15,24 @@ describe("festival vendor business mentions", () => {
   it("links a selected business and fills its existing details", () => {
     expect(linkVendorBusiness({}, business)).toEqual({ name: "Existing Business", organization_id: "business-id", organization_slug: "existingbusiness", image: "logo.jpg", category: "Food", description: "Fresh food", website: "/b/existingbusiness" });
   });
-  it("preserves organizer photo, category and description", () => {
-    expect(linkVendorBusiness({ image: "custom.jpg", category: "Jewelry", description: "At booth 4", booth: "4" }, business)).toMatchObject({ image: "custom.jpg", category: "Jewelry", description: "At booth 4", booth: "4", organization_id: "business-id" });
+  it("replaces the previous photo when selecting another business", () => {
+    const previous = unlinkVendorBusiness({ image: "previous-logo.jpg" }, "@Existing");
+    expect(linkVendorBusiness(previous, business).image).toBe("logo.jpg");
+  });
+  it("replaces the previous category when selecting another business", () => {
+    expect(linkVendorBusiness({ category: "Jewelry" }, business).category).toBe("Food");
+  });
+  it("replaces the previous description when selecting another business", () => {
+    expect(linkVendorBusiness({ description: "Previous vendor bio" }, business).description).toBe("Fresh food");
+  });
+  it("replaces the previous website when selecting another business", () => {
+    expect(linkVendorBusiness({ website: "/b/previousbusiness" }, business).website).toBe("/b/existingbusiness");
+  });
+  it("keeps the festival booth number when replacing business details", () => {
+    expect(linkVendorBusiness({ booth: "4" }, business).booth).toBe("4");
+  });
+  it("clears previous details when the new business has no photo, category or description", () => {
+    expect(linkVendorBusiness({ image: "old.jpg", category: "Jewelry", description: "Old bio" }, { ...business, avatar_url: null, subtype: null, tagline: null, bio: null })).toMatchObject({ image: "", category: "", description: "" });
   });
   it("clears the linked page when switching to a manual vendor", () => {
     expect(unlinkVendorBusiness(linkVendorBusiness({}, business), "Outside vendor")).toMatchObject({ name: "Outside vendor", organization_id: "", organization_slug: "", website: "" });
