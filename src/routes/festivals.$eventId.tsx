@@ -947,12 +947,12 @@ function FestivalDetailPage() {
 
         <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           {showCreatorTools && (
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-foreground px-4 py-3 text-background sm:px-6">
+            <div className="grid min-w-0 gap-3 bg-foreground px-4 py-4 text-background sm:px-6">
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="text-xs font-bold uppercase">Creator tools</span>
+                <span className="text-sm font-bold uppercase">Creator tools</span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 [&_button]:min-h-11 [&_button]:text-sm [&_a]:min-h-11 [&_a]:text-sm">
                 <Button size="sm" variant="secondary" onClick={() => openFullEdit()}>
                   <Pencil /> Edit Festival
                 </Button>
@@ -1007,15 +1007,15 @@ function FestivalDetailPage() {
             </div>
           )}
 
-          <div className="relative min-h-[390px] bg-muted sm:min-h-[460px]">
+          <div className="relative isolate bg-muted">
             {event.image_url ? (
               <Img src={event.image_url} alt={event.title} className="absolute inset-0 h-full w-full object-cover" />
             ) : (
               <div className="absolute inset-0 bg-primary/10" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/45 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-6 p-5 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-3xl space-y-3 text-background">
+            <div className="relative flex min-h-[460px] min-w-0 flex-col justify-end gap-6 px-5 pb-6 pt-20 sm:min-h-[500px] sm:px-8 sm:pb-8 sm:pt-24">
+              <div className="min-w-0 max-w-3xl space-y-4 text-background">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
                     {isFree ? "Free" : "Ticketed"}
@@ -1026,17 +1026,17 @@ function FestivalDetailPage() {
                     </span>
                   ))}
                 </div>
-                <h1 className="font-display text-3xl font-extrabold leading-tight sm:text-5xl">{event.title}</h1>
-                <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-background/85">
-                  <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4" />{dateRange(event)}</span>
-                  <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" />{details?.hours || defaultHours(event)}</span>
+                <h1 className="break-words font-display text-3xl font-extrabold leading-tight sm:text-4xl xl:text-5xl">{event.title}</h1>
+                <div className="grid gap-3 text-base text-background/85 sm:flex sm:flex-wrap sm:gap-x-5">
+                  <span className="inline-flex min-w-0 items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" />{dateRange(event)}</span>
+                  <span className="inline-flex min-w-0 items-center gap-2"><Clock className="h-4 w-4 shrink-0" />{details?.hours || defaultHours(event)}</span>
                   {(event.neighborhood || event.venue_name) && (
-                    <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{event.neighborhood || event.venue_name}</span>
+                    <span className="inline-flex min-w-0 items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{event.neighborhood || event.venue_name}</span>
                   )}
                 </div>
-                {details?.tagline && <p className="max-w-2xl text-sm leading-relaxed text-background/80 sm:text-base">{details.tagline}</p>}
+                {details?.tagline && <p className="max-w-2xl break-words text-base leading-relaxed text-background/80">{details.tagline}</p>}
               </div>
-              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto lg:flex-nowrap">
+              <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Button size="lg" variant="brand" className="w-full sm:w-auto" onClick={() => scrollTo("overview")}>
                   <Compass /> Explore Festival
                 </Button>
