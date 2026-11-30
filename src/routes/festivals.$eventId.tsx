@@ -1198,13 +1198,24 @@ function FestivalDetailPage() {
                 {schedule.length > 0 && visibleSchedule.length === 0 && (
                   <TabEmpty message="No scheduled activities match these filters." />
                 )}
-                {headliners.length > 0 && (
-                  <div>
+                {(headliners.length > 0 || showCreatorTools) && (
+                  <div className="rounded-lg border border-border bg-card p-4">
                     <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><Star className="h-5 w-5" /> Festival headliners</h2>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      {headliners.map((item, index) => (
-                        <ProgramCard key={`${item.name}-${index}`} item={item} fallbackAction={isFree ? "RSVP" : "Tickets"} onOpen={() => openProgram(item, headliners)} />
-                      ))}
+                    <div className="mt-3">
+                      <EditableList
+                        items={headliners}
+                        canEdit={showCreatorTools}
+                        addLabel="Add headliner"
+                        dialogTitle="Headliner"
+                        fields={PROGRAM_FIELDS}
+                        onChange={(next) => saveDetails({ performers: next })}
+                        reorderable
+                        listClassName="grid gap-3 sm:grid-cols-2"
+                        emptyState={<TabEmpty message="No headliners added yet." />}
+                        renderItem={(item) => (
+                          <ProgramCard item={item} fallbackAction={isFree ? "RSVP" : "Tickets"} onOpen={() => openProgram(item, headliners)} />
+                        )}
+                      />
                     </div>
                   </div>
                 )}
