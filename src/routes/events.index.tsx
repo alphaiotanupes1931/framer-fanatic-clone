@@ -1,4 +1,6 @@
 import { siteUrl } from "@/lib/utils";
+import { CalendarEventPreview, type CalendarPreviewState } from "@/components/shared/calendar-event-preview";
+import { Button } from "@/components/ui/button";
 import { navigateExternal, openExternalWindow, closeExternalWindow } from "@/lib/external-nav";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -87,7 +89,7 @@ function fmtDateLong(iso: string) {
 
 const CATEGORIES = ["All", "Music", "Art", "Community", "Family", "Nightlife", "Food", "Wellness", "Education", "Sports", "Networking", "Festival"] as const;
 
-function BigEventCard({ e, onBuy }: { e: EventRow; onBuy: (id: string) => void }) {
+function BigEventCard({ e, onOpen }: { e: EventRow; onOpen: () => void }) {
   const priced = isPaidEvent(e);
   const [shareOpen, setShareOpen] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -118,7 +120,7 @@ function BigEventCard({ e, onBuy }: { e: EventRow; onBuy: (id: string) => void }
 
   return (
     <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-      <Link to="/events/$eventId" params={{ eventId: e.id }} className="relative block">
+      <Button variant="ghost" onClick={onOpen} aria-label={`Preview ${e.title}`} className="relative block h-auto w-full overflow-hidden rounded-none p-0 text-left">
         <div className="aspect-[16/9] w-full overflow-hidden bg-neutral-100">
           {e.image_url ? (
             <EventImage src={e.image_url} alt={e.title} className="h-full w-full object-cover" />
@@ -131,7 +133,7 @@ function BigEventCard({ e, onBuy }: { e: EventRow; onBuy: (id: string) => void }
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-5">
           <div className="text-lg font-bold text-white">{e.title}</div>
         </div>
-      </Link>
+      </Button>
       <div className="space-y-3 p-5">
         <div className="flex items-center gap-2 text-sm text-neutral-600">
           <Clock className="h-4 w-4 text-neutral-400" /> {fmtDateLong(e.starts_at)}
@@ -145,13 +147,9 @@ function BigEventCard({ e, onBuy }: { e: EventRow; onBuy: (id: string) => void }
           <div className="text-sm font-bold text-neutral-900">
             {priced ? (e.price_cents ?? 0) > 0 ? `From $${((e.price_cents ?? 0) / 100).toFixed(2)}` : "Paid" : "Free"}
           </div>
-          <Link
-            to="/events/$eventId"
-            params={{ eventId: e.id }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-neutral-500 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-600"
-          >
+          <Button variant="secondary" size="sm" onClick={onOpen} className="rounded-full">
             <Ticket className="h-3.5 w-3.5" /> {priced ? "Tickets" : "RSVP"}
-          </Link>
+          </Button>
 
         </div>
         <div className="flex items-center justify-end gap-4 border-t border-neutral-100 pt-3 text-sm text-neutral-500">
@@ -228,6 +226,7 @@ function EventsPage() {
 }
 
 function SignedInEvents({ events, dataLoading, reload }: { events: EventRow[]; dataLoading: boolean; reload: () => void }) {
+  const [eventPreview, setEventPreview] = useState<CalendarPreviewState | null>(null);
   const me = useCurrentProfile();
   const { isArtist } = useUserRole();
   const checkoutFn = useServerFn(createTicketCheckout);
@@ -468,13 +467,14 @@ function SignedInEvents({ events, dataLoading, reload }: { events: EventRow[]; d
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {filtered.map((e) => (
               <div key={e.id} className={buying === e.id ? "pointer-events-none opacity-60" : ""}>
-                <BigEventCard e={e} onBuy={buy} />
+                <BigEventCard e={e} onOpen={() => setEventPreview({ list: filtered.map((event) => ({ ...event, venue_name: null })), index: filtered.findIndex((event) => event.id === e.id) })} />
               </div>
             ))}
           </div>
         )}
       </div>
 
+      <CalendarEventPreview state={eventPreview} onChange={setEventPreview} />
       <Dialog open={!!qtyEvent} onOpenChange={(o) => { if (!o && !checkingOut) setQtyEvent(null); }}>
         <DialogContent className="max-w-sm rounded-3xl p-0 overflow-hidden">
           <DialogHeader className="px-6 pt-6">

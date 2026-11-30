@@ -1,0 +1,29 @@
+import { orgPath } from "./org-paths";
+
+export type VendorBusiness = {
+  id: string; name: string; slug: string; subtype: string | null;
+  avatar_url: string | null; tagline: string | null; bio: string | null;
+};
+
+export function mentionQuery(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed.startsWith("@") ? trimmed.slice(1).trim() : null;
+}
+
+export function linkVendorBusiness(form: Record<string, string>, business: VendorBusiness) {
+  return {
+    ...form,
+    name: business.name,
+    organization_id: business.id,
+    organization_slug: business.slug,
+    image: form['image'] || business.avatar_url || "",
+    category: form['category'] || business.subtype || "",
+    description: form['description'] || business.tagline || business.bio || "",
+    website: orgPath("business", business.slug),
+  };
+}
+
+export function unlinkVendorBusiness(form: Record<string, string>, name: string) {
+  const previousPage = form['organization_slug'] ? orgPath("business", form['organization_slug']) : null;
+  return { ...form, name, organization_id: "", organization_slug: "", website: form['website'] === previousPage ? "" : form['website'] || "" };
+}

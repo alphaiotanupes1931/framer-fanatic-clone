@@ -76,9 +76,9 @@ const SCHEDULE_FIELDS: FieldSpec[] = [
 ];
 
 const VENDOR_FIELDS: FieldSpec[] = [
+  { key: "name", label: "Name", type: "business" },
   { key: "image", label: "Photo", type: "image", aspect: 4 / 3 },
   { key: "category", label: "Category" },
-  { key: "name", label: "Name" },
   { key: "booth", label: "Booth" },
   { key: "description", label: "Description", type: "textarea" },
   { key: "website", label: "Website" },

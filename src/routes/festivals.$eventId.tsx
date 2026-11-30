@@ -179,6 +179,9 @@ type Faq = { q: string; a: string };
 type UpdateItem = { type: string; title: string; date: string; body: string; image: string; created_at?: string };
 
 type VendorItem = {
+  organization_id: string;
+  organization_slug: string;
+  website: string;
   category: string;
   name: string;
   booth: string;
@@ -208,19 +211,21 @@ const SCHEDULE_FIELDS: FieldSpec[] = [
 ];
 
 const VENDOR_FIELDS: FieldSpec[] = [
+  { key: "name", label: "Name", type: "business" },
   { key: "image", label: "Photo", type: "image", aspect: 4 / 3 },
   { key: "category", label: "Category", placeholder: "Jewelry, apparel, art" },
-  { key: "name", label: "Name", placeholder: "Charm City Ceramics" },
   { key: "booth", label: "Booth", placeholder: "Booth 14" },
   { key: "description", label: "Description", type: "textarea" },
+  { key: "website", label: "Website" },
 ];
 
 const FOOD_FIELDS: FieldSpec[] = [
+  { key: "name", label: "Name", type: "business" },
   { key: "image", label: "Photo", type: "image", aspect: 4 / 3 },
   { key: "category", label: "Category", placeholder: "Food truck, dessert, drinks" },
-  { key: "name", label: "Name", placeholder: "Sweet Pea BBQ" },
   { key: "booth", label: "Booth", placeholder: "Food row 3" },
   { key: "description", label: "Description", type: "textarea" },
+  { key: "website", label: "Website" },
 ];
 
 const FAQ_FIELDS: FieldSpec[] = [
@@ -276,11 +281,14 @@ function asVendors(v: unknown): VendorItem[] {
     .map((x) => {
       if (typeof x === "string") {
         const [category = "", name = "", booth = "", description = ""] = x.split("|").map((s) => s.trim());
-        if (!name) return { category: "", name: category, booth: "", description: "", image: "" };
-        return { category, name, booth, description, image: "" };
+        if (!name) return { category: "", name: category, booth: "", description: "", image: "", organization_id: "", organization_slug: "", website: "" };
+        return { category, name, booth, description, image: "", organization_id: "", organization_slug: "", website: "" };
       }
       const item = x as Partial<VendorItem>;
       return {
+        organization_id: item.organization_id ?? "",
+        organization_slug: item.organization_slug ?? "",
+        website: item.website ?? "",
         category: (item.category ?? "").trim(),
         name: (item.name ?? "").trim(),
         booth: (item.booth ?? "").trim(),
@@ -412,7 +420,11 @@ function VendorCard({ item }: { item: VendorItem }) {
       )}
       <div className="min-w-0">
         {item.category && <div className="text-[11px] font-bold uppercase text-orange">{item.category}</div>}
-        <h3 className="mt-1 font-display text-2xl font-extrabold text-foreground">{item.name}</h3>
+        <h3 className="mt-1 font-display text-2xl font-extrabold text-foreground">
+          {item.organization_id && item.organization_slug ? <Link to="/b/$slug" params={{ slug: item.organization_slug }} className="underline decoration-border underline-offset-4">{item.name}</Link> : item.name}
+        </h3>
+        {item.organization_id && item.organization_slug && <Link to="/b/$slug" params={{ slug: item.organization_slug }} className="mt-1 inline-block text-sm font-semibold text-orange">@{item.organization_slug}</Link>}
+        {!item.organization_id && /^https?:\/\//i.test(item.website) && <a href={item.website} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-orange">Website <ExternalLink className="h-3 w-3" /></a>}
         {(item.category || item.booth) && (
           <p className="mt-2 text-sm font-semibold text-muted-foreground">
             {[item.category, item.booth].filter(Boolean).join(" · ")}
