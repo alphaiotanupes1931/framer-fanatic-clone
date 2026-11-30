@@ -1193,6 +1193,7 @@ function FestivalDetailPage() {
                   <TabEmpty message="No scheduled activities match these filters." />
                 )}
                 {(headliners.length > 0 || showCreatorTools) && (
+                  <div className="pt-8 sm:pt-12">
                   <div className="rounded-lg border border-border bg-card p-4">
                     <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><Star className="h-5 w-5" /> Festival headliners</h2>
                     <div className="mt-3">
@@ -1211,6 +1212,7 @@ function FestivalDetailPage() {
                         )}
                       />
                     </div>
+                  </div>
                   </div>
                 )}
               </div>
