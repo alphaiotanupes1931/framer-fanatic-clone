@@ -29,7 +29,7 @@ describe("festival vendor business mentions", () => {
     expect(linkVendorBusiness({ website: "/b/previousbusiness" }, business).website).toBe("/b/existingbusiness");
   });
   it("keeps the festival booth number when replacing business details", () => {
-    expect(linkVendorBusiness({ booth: "4" }, business).booth).toBe("4");
+    expect(linkVendorBusiness({ booth: "4" }, business)).toMatchObject({ booth: "4" });
   });
   it("clears previous details when the new business has no photo, category or description", () => {
     expect(linkVendorBusiness({ image: "old.jpg", category: "Jewelry", description: "Old bio" }, { ...business, avatar_url: null, subtype: null, tagline: null, bio: null })).toMatchObject({ image: "", category: "", description: "" });
