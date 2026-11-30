@@ -384,7 +384,7 @@ export function EditableList<T extends ItemRecord>({
             return (
             <div
               key={`${item.name ?? item.q ?? item.title ?? index}-${index}`}
-              className={`relative ${canDrag ? "flex items-stretch gap-1.5 cursor-grab select-none active:cursor-grabbing" : ""} ${dragIndex === index ? "opacity-50" : ""}`}
+              className={`relative isolate ${canDrag ? "flex items-stretch gap-1.5 cursor-grab select-none active:cursor-grabbing" : ""} ${dragIndex === index ? "opacity-50" : ""}`}
               draggable={canDrag}
               onDragStart={canDrag ? (e) => {
                 e.dataTransfer.effectAllowed = "move";
@@ -413,7 +413,7 @@ export function EditableList<T extends ItemRecord>({
               )}
               <div className={canDrag ? "min-w-0 flex-1" : "contents"}>{rendered}</div>
               {canEdit && (
-                <div className="absolute right-2 top-2 z-20 flex shrink-0 items-center gap-1">
+                <div className="absolute right-2 top-2 z-20 flex shrink-0 items-center gap-1" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
                   {showEditButton && (
                     <Button type="button" variant="secondary" size="icon-sm" className="rounded-full" aria-label={`Edit ${item.name ?? item.title ?? "item"}`} title={`Edit ${item.name ?? item.title ?? "item"}`} onClick={() => { setEditIndex(index); setOpen(true); }}>
                       <Pencil />
