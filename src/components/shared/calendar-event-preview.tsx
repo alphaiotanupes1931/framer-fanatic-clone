@@ -4,6 +4,7 @@ import { EventImage } from "@/components/event-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { stripHtml } from "@/lib/text-utils";
+import { ExpandableText } from "@/components/shared/expandable-text";
 
 export type CalendarPreviewEvent = {
   id: string;
@@ -50,7 +51,7 @@ export function CalendarEventPreview({ state, onChange }: {
               {event.dateLabel || (date && `${date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · ${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`)}
             </div>}
             {where && <div className="flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{where}</div>}
-            {event.description && <p className="line-clamp-5 text-sm leading-relaxed text-muted-foreground">{stripHtml(event.description)}</p>}
+            {event.description && <ExpandableText key={event.id} text={stripHtml(event.description)} previewLines={5} className="text-sm leading-relaxed text-muted-foreground" />}
             <div className="flex gap-2 pt-2">
               <Button asChild variant="brand" className="flex-1 rounded-full"><Link to="/events/$eventId" params={{ eventId: event.id }} onClick={() => onChange(null)}>View full event</Link></Button>
               <Button variant="outline" className="rounded-full" onClick={() => onChange(null)}>Close</Button>

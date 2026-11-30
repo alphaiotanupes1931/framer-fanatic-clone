@@ -19,6 +19,7 @@ import { pageHead } from "@/lib/seo";
 import { orgPath } from "@/lib/org-paths";
 import { vendorBusinessSlug } from "@/lib/festival-vendor";
 import { festivalScheduleDates } from "@/lib/festival-schedule-dates";
+import { ExpandableText } from "@/components/shared/expandable-text";
 import { externalShare } from "@/lib/share-preview";
 import { siteUrl, titleCase } from "@/lib/utils";
 import { ShareToUsersDialog } from "@/components/share-to-users-dialog";
@@ -336,7 +337,7 @@ function ProgramCard({ item, fallbackAction, onOpen }: { item: ProgramItem; fall
       <div className="absolute inset-x-0 bottom-0 p-4 text-background">
         <h3 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{item.name}</h3>
         {(item.when || item.venue) && <p className="mt-1 text-xs font-semibold">{[item.when, item.venue].filter(Boolean).join(" · ")}</p>}
-        {item.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-background/85">{item.description}</p>}
+        {item.description && <ExpandableText text={item.description} previewLines={2} onReadMore={onOpen} className="mt-1 text-xs leading-relaxed text-background/85" />}
         <Button
           onClick={onOpen}
           variant={isFreeAction ? "outline" : "brand"}
@@ -352,17 +353,18 @@ function ProgramCard({ item, fallbackAction, onOpen }: { item: ProgramItem; fall
 
 function NearbyCard({ href, image, label, title, description }: { href: string; image: string | null; label?: string | null; title: string; description?: string | null }) {
   return (
-    <Link to={href} className="block w-56 shrink-0 overflow-hidden rounded-lg border border-border bg-card transition hover:border-orange sm:w-64">
+    <article className="relative isolate block w-56 shrink-0 overflow-hidden rounded-lg border border-border bg-card transition hover:border-orange sm:w-64">
+      <Link to={href} aria-label={`View ${title}`} className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {image ? <Img src={image} alt={title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-2xl font-bold text-muted-foreground">{title.charAt(0)}</div>}
         {label && <span className="absolute left-2 top-2 rounded-full bg-foreground/70 px-2 py-1 text-[10px] font-semibold text-background">{label.replaceAll("_", " ")}</span>}
       </div>
       <div className="p-3">
         <h4 className="text-sm font-bold text-foreground">{title}</h4>
-        {description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <ExpandableText text={description} previewLines={2} className="mt-1 text-xs leading-relaxed text-muted-foreground" />}
         <span className="mt-2 inline-block text-xs font-semibold text-orange">View →</span>
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -393,7 +395,7 @@ function PerformerCard({ item, event, isFree }: { item: ProgramItem; event: Even
             {[item.when, item.venue].filter(Boolean).join(" · ")}
           </p>
         )}
-        {item.description && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.description}</p>}
+        {item.description && <ExpandableText text={item.description} className="mt-2 text-sm leading-relaxed text-muted-foreground" />}
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" size="sm" aria-label="Save performer">
@@ -435,7 +437,7 @@ function VendorCard({ item }: { item: VendorItem }) {
             {[item.category, item.booth].filter(Boolean).join(" · ")}
           </p>
         )}
-        {item.description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">{item.description}</p>}
+        {item.description && <ExpandableText text={item.description} className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground" />}
       </div>
     </article>
   );
@@ -493,7 +495,7 @@ function ScheduleRow({
               {item.price && <span className="text-orange">{item.price}</span>}
             </div>
           )}
-          {item.description && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.description}</p>}
+          {item.description && <ExpandableText text={item.description} className="mt-2 text-sm leading-relaxed text-muted-foreground" />}
         </div>
       </div>
       <div className="flex flex-col gap-2 sm:w-40">
@@ -559,7 +561,7 @@ function GlanceRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 border-b border-border py-2.5 last:border-0">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="text-right text-sm font-medium text-foreground">{value}</div>
+      <ExpandableText text={value} className="text-right text-sm font-medium text-foreground" />
     </div>
   );
 }
@@ -1045,7 +1047,7 @@ function FestivalDetailPage() {
                     <span className="inline-flex min-w-0 items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{event.neighborhood || event.venue_name}</span>
                   )}
                 </div>
-                {details?.tagline && <p className="max-w-2xl break-words text-base leading-relaxed text-background/80">{details.tagline}</p>}
+                {details?.tagline && <ExpandableText text={details.tagline} className="max-w-2xl text-base leading-relaxed text-background/80" />}
               </div>
               <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Button size="lg" variant="brand" className="w-full sm:w-auto" onClick={() => scrollTo("overview")}>
@@ -1288,7 +1290,7 @@ function FestivalDetailPage() {
                       <div className="min-w-0">
                         <div className="text-sm font-bold text-foreground">{t.name}</div>
                         {t.description && (
-                          <p className="mt-0.5 text-xs text-muted-foreground">{t.description}</p>
+                          <ExpandableText text={t.description} className="mt-0.5 text-xs text-muted-foreground" />
                         )}
                       </div>
                       <div className="flex flex-shrink-0 items-center gap-3">
@@ -1500,7 +1502,7 @@ function FestivalDetailPage() {
                         </span>
                       </div>
                       <p className="mt-2 text-sm font-semibold text-foreground">{item.title}</p>
-                      {item.body && <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>}
+                      {item.body && <ExpandableText text={item.body} className="mt-1 text-sm text-muted-foreground" />}
                       {item.image && (
                         <Img src={item.image} alt="" className="mt-3 max-h-64 w-full rounded-lg object-cover" />
                       )}
@@ -1576,7 +1578,7 @@ function FestivalDetailPage() {
                   renderItem={(f) => (
                     <div className="mb-3 rounded-xl border border-border bg-card p-4">
                       <div className="text-sm font-bold text-foreground">{f.q}</div>
-                      {f.a && <p className="mt-1 text-sm text-muted-foreground">{f.a}</p>}
+                      {f.a && <ExpandableText text={f.a} className="mt-1 text-sm text-muted-foreground" />}
                     </div>
                   )}
                 />
@@ -1625,7 +1627,7 @@ function FestivalDetailPage() {
                 <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><Sparkles className="h-5 w-5" /> About the Festival</h2>
                 {showCreatorTools && <Button type="button" variant="ghost" size="icon-sm" onClick={() => openFullEdit()} aria-label="Edit festival details"><Pencil /></Button>}
               </div>
-              {event.description ? <div className="prose prose-sm mt-3 max-w-none text-muted-foreground" dangerouslySetInnerHTML={{ __html: event.description }} /> : <div className="mt-3"><TabEmpty message="No description has been added yet." canEdit={showCreatorTools} onEdit={() => openFullEdit()} /></div>}
+              {event.description ? <ExpandableText text={event.description} html className="mt-3 text-muted-foreground" contentClassName="prose prose-sm max-w-none" /> : <div className="mt-3"><TabEmpty message="No description has been added yet." canEdit={showCreatorTools} onEdit={() => openFullEdit()} /></div>}
               {(details?.expected_attendance || details?.footprint || data!.organizer || details?.website) && (
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
                   {details?.expected_attendance && <div><dt className="text-xs text-muted-foreground">Expected Attendance</dt><dd className="text-sm font-semibold text-foreground">{details.expected_attendance}</dd></div>}
@@ -1654,9 +1656,7 @@ function FestivalDetailPage() {
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-foreground">{data!.organizer.name}</div>
                     {data!.organizer.bio && (
-                      <p className="mt-0.5 line-clamp-3 text-xs text-muted-foreground">
-                        {stripHtml(data!.organizer.bio)}
-                      </p>
+                      <ExpandableText text={stripHtml(data!.organizer.bio)} className="mt-0.5 text-xs text-muted-foreground" />
                     )}
                     <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold">
                       {data!.organizer.href !== "#" && (

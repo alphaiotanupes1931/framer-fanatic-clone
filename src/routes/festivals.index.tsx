@@ -1,4 +1,5 @@
 import { stripHtml } from "@/lib/text-utils";
+import { ExpandableText } from "@/components/shared/expandable-text";
 import { chooseFollowMode } from "@/components/shared/follow-mode-dialog";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Img } from "@/components/shared/smart-img";
@@ -812,12 +813,8 @@ function FestivalsPage() {
                                 </span>
                               )}
                             </div>
-                            {featured.description && (
-                              <p className="line-clamp-4 text-sm text-muted-foreground">
-                                {featured.description.replace(/<[^>]+>/g, "")}
-                              </p>
-                            )}
                           </Link>
+                          {featured.description && <ExpandableText text={stripHtml(featured.description)} className="text-sm text-muted-foreground" />}
                           {tagsOf(featured).length > 0 && (
                             <div className="flex flex-wrap gap-1.5 pt-1">
                               {tagsOf(featured).map((t) => (

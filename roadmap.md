@@ -5,6 +5,7 @@
 - [x] Redesign Updates tab to match reference screenshot and seed sample content
 
 ## Active
+- [x] Collapse long festival text with Read more and Read less across festival views and shared event previews. Real festival About text expands, collapses and resets after reload on desktop/mobile without overflow or runtime errors; the mobile event popup also expands and collapses. Editing and saved content remain unchanged.
 - [x] Repair vendor autocomplete by matching business names and handles, reuse business images, and make linked vendor cards open the business page. Five tests pass; live public-business checks confirm progressive suggestions, automatic photo rendering, retained editor values and business-page navigation. Saving a real vendor assignment to an owned festival remains blocked as noted below.
 - [ ] Give every festival activation its own RSVP. Blocked: awaiting the choice between an on-site attendee list and an organizer-supplied registration link.
 - [x] Add phone breathing room to the home feed and remove the recommendation row's negative outer margins. Preview builds successfully; signed-in visual verification is unavailable because the requesting user has no matching account and the feed redirects to sign-in.
