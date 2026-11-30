@@ -1,3 +1,4 @@
+import { CalendarEventPreview, type CalendarPreviewState } from "@/components/shared/calendar-event-preview";
 import { stripHtml } from "@/lib/text-utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Img } from "@/components/shared/smart-img";
@@ -310,11 +311,12 @@ function asProgramItems(v: unknown): ProgramItem[] {
     }));
 }
 
-function ProgramCard({ item, fallbackAction, eventId }: { item: ProgramItem; fallbackAction: string; eventId: string }) {
+function ProgramCard({ item, fallbackAction, onOpen }: { item: ProgramItem; fallbackAction: string; onOpen: () => void }) {
   const action = item.price || fallbackAction;
   const isFreeAction = action.toLowerCase() === "free";
   return (
     <article className="group relative aspect-[1.05/1] min-h-64 overflow-hidden rounded-lg border border-border bg-foreground">
+      <Button variant="link" className="absolute inset-0 z-10 h-full w-full rounded-lg" aria-label={`Open ${item.name}`} onClick={onOpen} />
       {item.image ? (
         <Img src={item.image} alt={item.name} className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
       ) : (
@@ -326,12 +328,12 @@ function ProgramCard({ item, fallbackAction, eventId }: { item: ProgramItem; fal
         {(item.when || item.venue) && <p className="mt-1 text-xs font-semibold">{[item.when, item.venue].filter(Boolean).join(" · ")}</p>}
         {item.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-background/85">{item.description}</p>}
         <Button
-          asChild
+          onClick={onOpen}
           variant={isFreeAction ? "outline" : "brand"}
           size="xs"
-          className={isFreeAction ? "mt-2 w-fit border-orange text-orange hover:bg-orange hover:text-orange-foreground" : "mt-2 w-fit"}
+          className={isFreeAction ? "relative z-20 mt-2 w-fit border-orange text-orange" : "relative z-20 mt-2 w-fit"}
         >
-          <Link to="/events/$eventId" params={{ eventId }}><Ticket /> {action}</Link>
+          <Ticket /> {action}
         </Button>
       </div>
     </article>
@@ -653,6 +655,7 @@ function FestivalDetailPage() {
   const [fullEditOpen, setFullEditOpen] = useState(false);
   const openFullEdit = () => void navigate({ to: "/festivals/$eventId/edit", params: { eventId } });
   const [shareOpen, setShareOpen] = useState(false);
+  const [eventPreview, setEventPreview] = useState<CalendarPreviewState | null>(null);
   const [previewAsVisitor, setPreviewAsVisitor] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
@@ -762,6 +765,23 @@ function FestivalDetailPage() {
   const updates = useMemo(() => asUpdates((details as { updates?: unknown } | null)?.updates), [details]);
   const gallery = event?.gallery_urls ?? [];
   const tickets = data?.tickets ?? [];
+
+  const openProgram = (item: ProgramItem, list: ProgramItem[]) => {
+    if (!event) return;
+    setEventPreview({
+      list: list.map((program) => ({
+        id: event.id,
+        title: program.name,
+        description: program.description || null,
+        image_url: program.image || null,
+        starts_at: program.when ? null : event.starts_at,
+        dateLabel: program.when,
+        venue_name: program.venue || event.venue_name,
+        location: event.location,
+      })),
+      index: Math.max(0, list.indexOf(item)),
+    });
+  };
 
   /** Saves one part of the festival content and refreshes the page. */
   const saveDetails = async (patch: Record<string, unknown>) => {
@@ -909,6 +929,7 @@ function FestivalDetailPage() {
 
   return (
     <AppLayout>
+      <CalendarEventPreview state={eventPreview} onChange={setEventPreview} />
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
         <PageBackButton />
 
@@ -1063,7 +1084,7 @@ function FestivalDetailPage() {
                       listClassName="grid gap-3 sm:grid-cols-2"
                       emptyState={<TabEmpty message="No headliners added yet." />}
                       renderItem={(item) => (
-                        <ProgramCard item={item} fallbackAction={isFree ? "RSVP" : "Tickets"} eventId={event.id} />
+                        <ProgramCard item={item} fallbackAction={isFree ? "RSVP" : "Tickets"} onOpen={() => openProgram(item, headliners)} />
                       )}
                     />
                   </div>
@@ -1085,7 +1106,7 @@ function FestivalDetailPage() {
                       listClassName="grid gap-3 sm:grid-cols-2"
                       emptyState={<TabEmpty message="No featured experiences added yet." />}
                       renderItem={(item) => (
-                        <ProgramCard item={item} fallbackAction={isFree ? "Free" : "Tickets"} eventId={event.id} />
+                        <ProgramCard item={item} fallbackAction={isFree ? "Free" : "Tickets"} onOpen={() => openProgram(item, experiences)} />
                       )}
                     />
                   </div>
@@ -1142,32 +1163,6 @@ function FestivalDetailPage() {
                   </div>
                 )}
 
-                {headliners.length > 0 && (
-                  <div>
-                    <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      <Star className="h-4 w-4" /> Featured at the festival
-                    </h2>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      {headliners.map((item, index) => (
-                        <article key={`${item.name}-${index}`} className="overflow-hidden rounded-xl border border-orange/40 bg-card">
-                          <div className="relative">
-                            {item.image ? (
-                              <Img src={item.image} alt={item.name} className="h-40 w-full object-cover" />
-                            ) : (
-                              <div className="h-40 w-full bg-muted" />
-                            )}
-                            <span className="absolute left-3 top-3 rounded-md bg-orange px-2 py-1 text-[11px] font-bold text-white">Headliner</span>
-                          </div>
-                          <div className="p-4">
-                            <h3 className="text-base font-extrabold text-foreground">{item.name}</h3>
-                            {item.description && <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
                 <EditableList
                   items={schedule}
                   canEdit={showCreatorTools}
@@ -1190,6 +1185,16 @@ function FestivalDetailPage() {
                 />
                 {schedule.length > 0 && visibleSchedule.length === 0 && (
                   <TabEmpty message="No scheduled activities match these filters." />
+                )}
+                {headliners.length > 0 && (
+                  <div>
+                    <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><Star className="h-5 w-5" /> Festival headliners</h2>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {headliners.map((item, index) => (
+                        <ProgramCard key={`${item.name}-${index}`} item={item} fallbackAction={isFree ? "RSVP" : "Tickets"} onOpen={() => openProgram(item, headliners)} />
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             </section>

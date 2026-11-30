@@ -10,9 +10,10 @@ import { EventImage } from "@/components/event-image";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { pageHead } from "@/lib/seo";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
+import { CalendarEventPreview, type CalendarPreviewState } from "@/components/shared/calendar-event-preview";
 import { CALENDAR_ORGANIZERS, activeCalendarOrganizer, calendarOrganizer, matchesCalendarOrganizer } from "@/lib/calendar-filters";
 
-type EventPopupDetail = { list: Ev[]; index: number };
+type EventPopupDetail = CalendarPreviewState;
 
 function openEventPopup(ev: Ev, list?: Ev[]) {
   const all = list && list.length ? list : [ev];
@@ -651,86 +652,7 @@ function EventPopup() {
     window.addEventListener("pb-open-event", onOpen as EventListener);
     return () => window.removeEventListener("pb-open-event", onOpen as EventListener);
   }, []);
-  const setEv = (v: null) => setState(v);
-  const ev = state ? state.list[state.index] ?? null : null;
-  const count = state?.list.length ?? 0;
-  const step = (delta: number) =>
-    setState((s) => (s ? { ...s, index: (s.index + delta + s.list.length) % s.list.length } : s));
-  const d = ev?.starts_at ? new Date(ev.starts_at) : null;
-  const where = ev?.venue_name || ev?.location;
-  return (
-    <Dialog open={!!ev} onOpenChange={(o) => !o && setEv(null)}>
-      <DialogContent hideClose className="max-w-lg overflow-hidden p-0">
-        {ev && (
-          <div>
-            {count > 1 && (
-              <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-2">
-                <button
-                  type="button"
-                  onClick={() => step(-1)}
-                  aria-label="Previous event"
-                  className="grid h-8 w-8 place-items-center rounded-full border border-neutral-200 text-neutral-700 hover:bg-hover"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <span className="text-xs font-semibold text-neutral-500">
-                  Event {(state?.index ?? 0) + 1} of {count}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => step(1)}
-                  aria-label="Next event"
-                  className="grid h-8 w-8 place-items-center rounded-full border border-neutral-200 text-neutral-700 hover:bg-hover"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-            {ev.image_url && (
-              <div className="aspect-[16/9] w-full overflow-hidden bg-neutral-100">
-                <EventImage src={ev.image_url} alt={ev.title} className="h-full w-full object-cover" />
-              </div>
-            )}
-            <div className="space-y-3 p-5">
-              <h2 className="text-xl font-bold text-neutral-900">{ev.title}</h2>
-              {d && (
-                <div className="flex items-center gap-2 text-sm font-medium text-[#d4580a]">
-                  <CalendarDays className="h-4 w-4" />
-                  {d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
-                  {" · "}
-                  {d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
-                </div>
-              )}
-              {where && (
-                <div className="flex items-center gap-2 text-sm text-neutral-600">
-                  <MapPin className="h-4 w-4" /> {where}
-                </div>
-              )}
-              {ev.description && (
-                <p className="line-clamp-5 text-sm leading-relaxed text-neutral-600">{plainText(ev.description)}</p>
-              )}
-              <div className="flex gap-2 pt-2">
-                <Link
-                  to="/events/$eventId"
-                  params={{ eventId: ev.id }}
-                  onClick={() => setEv(null)}
-                  className="inline-flex flex-1 items-center justify-center rounded-full bg-[#d4580a] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b8480a]"
-                >
-                  View full event
-                </Link>
-                <button
-                  onClick={() => setEv(null)}
-                  className="inline-flex items-center justify-center rounded-full border border-neutral-200 px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-hover"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
+  return <CalendarEventPreview state={state} onChange={setState} />;
 }
 
 function OrgIcon({ id }: { id: string }) {

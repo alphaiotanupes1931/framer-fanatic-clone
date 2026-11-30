@@ -28,3 +28,4 @@
 - Story readers load the existing HTML sanitizer after hydration and render only its sanitized result; importing its Node DOM emulator into the SSR route graph can stall the preview on every page.
 - Artwork and profile file reads require exact bucket-qualified references and verified uploader ownership (including assigned page staff), so linking another user's private file cannot publish it.
 - The Videos directory uses account-scoped infinite queries with 24-row pages, lookahead, stable ordering and database-side filters, so all matching videos remain browsable without loading the entire catalog at once.
+- Calendar and festival featured cards share the controlled calendar event preview, so event opening and navigation stay consistent without importing a route into another route.
