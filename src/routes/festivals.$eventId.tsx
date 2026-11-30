@@ -18,6 +18,7 @@ import { useCachedFetch } from "@/hooks/use-cached-fetch";
 import { pageHead } from "@/lib/seo";
 import { orgPath } from "@/lib/org-paths";
 import { vendorBusinessSlug } from "@/lib/festival-vendor";
+import { festivalScheduleDates } from "@/lib/festival-schedule-dates";
 import { externalShare } from "@/lib/share-preview";
 import { siteUrl, titleCase } from "@/lib/utils";
 import { ShareToUsersDialog } from "@/components/share-to-users-dialog";
@@ -858,7 +859,7 @@ function FestivalDetailPage() {
   const [updatePosting, setUpdatePosting] = useState(false);
   const [editingUpdateIdx, setEditingUpdateIdx] = useState<number | null>(null);
   const scheduleDates = useMemo(
-    () => Array.from(new Set(schedule.map((item) => item.date).filter(Boolean))),
+    () => festivalScheduleDates(schedule),
     [schedule],
   );
   const visibleSchedule = useMemo(() => {
