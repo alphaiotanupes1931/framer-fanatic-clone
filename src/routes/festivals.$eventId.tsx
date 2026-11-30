@@ -948,28 +948,23 @@ function FestivalDetailPage() {
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
         <PageBackButton />
 
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           {showCreatorTools && (
-            <div className="grid min-w-0 gap-3 bg-foreground px-4 py-4 text-background sm:px-6">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="text-sm font-bold uppercase">Creator tools</span>
-              </div>
-              <div className="flex min-w-0 flex-wrap items-center gap-2 [&_button]:min-h-11 [&_button]:text-sm [&_a]:min-h-11 [&_a]:text-sm">
-                <Button size="sm" variant="secondary" onClick={() => openFullEdit()}>
+            <nav aria-label="Manage festival" className="min-w-0 text-foreground">
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap [&_button]:min-h-11 [&_button]:justify-start [&_button]:rounded-lg [&_button]:text-sm [&_a]:min-h-11 [&_a]:justify-start [&_a]:rounded-lg [&_a]:text-sm">
+                <Button size="sm" variant="ghost" onClick={() => openFullEdit()}>
                   <Pencil /> Edit Festival
                 </Button>
-                <Button asChild size="sm" variant="secondary">
+                <Button asChild size="sm" variant="ghost">
                   <Link to="/organizer-studio" search={{ event: event.id }}>
                     <Settings /> Event setup
                   </Link>
                 </Button>
-                <Button asChild size="sm" variant="secondary">
+                <Button asChild size="sm" variant="ghost">
                   <Link to="/ticket-sales-dashboard">
                     <BarChart3 /> Ticket sales
                   </Link>
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => setPreviewAsVisitor(true)}>
+                <Button size="sm" variant="ghost" onClick={() => setPreviewAsVisitor(true)}>
                   <Eye /> Preview as visitor
                 </Button>
                 {event.is_published === false && (
@@ -996,9 +991,10 @@ function FestivalDetailPage() {
                   </Button>
                 )}
               </div>
-            </div>
+            </nav>
           )}
 
+        <section className="overflow-hidden rounded-lg border border-border bg-card">
           {isOwner && previewAsVisitor && (
             <div className="flex items-center justify-between gap-3 border-b border-border bg-muted px-4 py-2.5 sm:px-6">
               <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -1046,11 +1042,6 @@ function FestivalDetailPage() {
                 <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => scrollTo("schedule")}>
                   <CalendarDays /> View Schedule
                 </Button>
-                {showCreatorTools && (
-                  <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => openFullEdit()}>
-                    <Pencil /> Edit
-                  </Button>
-                )}
               </div>
             </div>
           </div>
