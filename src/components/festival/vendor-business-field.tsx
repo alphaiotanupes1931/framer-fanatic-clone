@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Img } from "@/components/shared/smart-img";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, X } from "lucide-react";
-import { linkVendorBusiness, mentionQuery, unlinkVendorBusiness, type VendorBusiness } from "@/lib/festival-vendor";
+import { linkVendorBusiness, mentionQuery, unlinkVendorBusiness, vendorBusinessSearch, type VendorBusiness } from "@/lib/festival-vendor";
 
 export function VendorBusinessField({ form, onChange }: {
   form: Record<string, string>; onChange: (form: Record<string, string>) => void;
@@ -26,22 +26,24 @@ export function VendorBusinessField({ form, onChange }: {
     const timer = setTimeout(async () => {
       let request = supabase.from("organizations")
         .select("id,name,slug,subtype,avatar_url,tagline,bio")
-        .eq("type", "business").eq("is_public", true).eq("hidden_from_showcase", false)
+        .in("type", ["business", "arts_org"]).eq("is_public", true).eq("hidden_from_showcase", false)
         .order("name").limit(12);
-      if (query) request = request.ilike("name", `%${query.replace(/[%_\\]/g, "")}%`);
-      const { data, error: fetchError } = await request;
-      if (cancelled) return;
-      setResults(data ?? []);
-      setError(!!fetchError);
-      setLoading(false);
+      if (query) request = request.or(vendorBusinessSearch(query));
+      try {
+        const { data, error: fetchError } = await request;
+        if (cancelled) return;
+        setResults(data ?? []);
+        setError(!!fetchError);
+      } catch {
+        if (!cancelled) setError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }, 200);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [query]);
   const select = (business: VendorBusiness) => {
-    const avatar = business.avatar_url;
-    const qualified = avatar && !avatar.startsWith("http") && !avatar.startsWith("/")
-      ? supabase.storage.from("avatars").getPublicUrl(avatar).data.publicUrl : avatar;
-    onChange(linkVendorBusiness(form, { ...business, avatar_url: qualified }));
+    onChange(linkVendorBusiness(form, business));
     setDismissed(true);
   };
   const expanded = query !== null && !dismissed;

@@ -10,6 +10,12 @@ export function mentionQuery(value: string): string | null {
   return trimmed.startsWith("@") ? trimmed.slice(1).trim() : null;
 }
 
+export function vendorBusinessSearch(query: string): string {
+  const name = query.replace(/[%_\\(),."']/g, " ").replace(/\s+/g, " ").trim();
+  const handle = query.replace(/[^a-z0-9]/gi, "");
+  return `name.ilike.%${name}%,slug.ilike.%${handle || name}%`;
+}
+
 export function linkVendorBusiness(form: Record<string, string>, business: VendorBusiness) {
   return {
     ...form,

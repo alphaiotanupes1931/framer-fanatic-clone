@@ -414,9 +414,12 @@ function PerformerCard({ item, event, isFree }: { item: ProgramItem; event: Even
 
 function VendorCard({ item }: { item: VendorItem }) {
   return (
-    <article className="flex gap-4 border-b border-border py-6 first:pt-2 last:border-0">
+    <article className="relative flex gap-4 border-b border-border py-6 first:pt-2 last:border-0">
+      {item.organization_id && item.organization_slug && (
+        <Link to="/b/$slug" params={{ slug: item.organization_slug }} aria-label={`View ${item.name} business page`} className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+      )}
       {item.image && (
-        <Img src={item.image} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl object-cover" />
+        <Img src={item.image} bucket={item.organization_id ? undefined : "event-images"} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl object-cover" />
       )}
       <div className="min-w-0">
         {item.category && <div className="text-[11px] font-bold uppercase text-orange">{item.category}</div>}
