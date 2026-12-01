@@ -217,9 +217,15 @@ export function ItemEditorDialog({
 }) {
   const [form, setForm] = useState<ItemRecord>({});
   const [saving, setSaving] = useState(false);
+  const initialized = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      initialized.current = false;
+      return;
+    }
+    if (initialized.current) return;
+    initialized.current = true;
     const next: ItemRecord = { ...value };
     for (const f of fields) next[f.key] = value?.[f.key] ?? "";
     setForm(next);

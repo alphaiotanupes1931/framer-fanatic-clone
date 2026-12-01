@@ -34,6 +34,18 @@ export function linkVendorBusiness(form: Record<string, string>, business: Vendo
   };
 }
 
+export function vendorBusinessIds(items: readonly Record<string, string>[]): string[] {
+  return [...new Set(items.map((item) => item['organization_id']?.trim()).filter((id): id is string => !!id))].sort();
+}
+
+export function refreshVendorBusinesses<T extends Record<string, string>>(items: readonly T[], businesses: readonly VendorBusiness[]): T[] {
+  const byId = new Map(businesses.map((business) => [business.id, business]));
+  return items.map((item) => {
+    const business = byId.get(item['organization_id'] || "");
+    return business ? { ...item, ...linkVendorBusiness(item, business) } : item;
+  });
+}
+
 export function unlinkVendorBusiness(form: Record<string, string>, name: string) {
   const previousPage = form['organization_slug'] ? orgPath("business", form['organization_slug']) : null;
   return { ...form, name, organization_id: "", organization_slug: "", website: form['organization_id'] || form['website'] === previousPage ? "" : form['website'] || "" };

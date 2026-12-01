@@ -17,7 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCachedFetch } from "@/hooks/use-cached-fetch";
 import { pageHead } from "@/lib/seo";
 import { orgPath } from "@/lib/org-paths";
-import { vendorBusinessSlug } from "@/lib/festival-vendor";
+import { vendorBusinessSlug, refreshVendorBusinesses } from "@/lib/festival-vendor";
+import { useVendorBusinesses } from "@/hooks/use-vendor-businesses";
 import { festivalScheduleDates } from "@/lib/festival-schedule-dates";
 import { ExpandableText } from "@/components/shared/expandable-text";
 import { externalShare } from "@/lib/share-preview";
@@ -427,11 +428,11 @@ function VendorCard({ item }: { item: VendorItem }) {
       )}
       <div className="min-w-0">
         {item.category && <div className="text-[11px] font-bold uppercase text-orange">{item.category}</div>}
-        <h3 className="mt-1 font-display text-2xl font-extrabold text-foreground">
+        <h3 className="mt-1 break-words font-display text-2xl font-extrabold text-foreground">
           {item.organization_id && item.organization_slug ? <Link to="/b/$slug" params={{ slug: item.organization_slug }} className="underline decoration-border underline-offset-4">{item.name}</Link> : item.name}
         </h3>
-        {item.organization_id && item.organization_slug && <Link to="/b/$slug" params={{ slug: item.organization_slug }} className="mt-1 inline-block text-sm font-semibold text-orange">@{item.organization_slug}</Link>}
-        {!item.organization_id && /^https?:\/\//i.test(item.website) && <a href={item.website} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-orange">Website <ExternalLink className="h-3 w-3" /></a>}
+        {item.organization_id && item.organization_slug && <Link to="/b/$slug" params={{ slug: item.organization_slug }} className="mt-1 inline-block max-w-full break-all text-sm font-semibold text-orange">@{item.organization_slug}</Link>}
+        {/^https?:\/\//i.test(item.website) && <a href={item.website} target="_blank" rel="noopener noreferrer" className="relative z-20 mt-1 flex w-fit items-center gap-1 text-sm text-orange">Website <ExternalLink className="h-3 w-3" /></a>}
         {(item.category || item.booth) && (
           <p className="mt-2 text-sm font-semibold text-muted-foreground">
             {[item.category, item.booth].filter(Boolean).join(" · ")}
@@ -786,8 +787,11 @@ function FestivalDetailPage() {
   const details = data?.details ?? null;
 
   const headliners = useMemo(() => asProgramItems(details?.performers), [details]);
-  const vendors = useMemo(() => asVendors(details?.vendors), [details]);
-  const food = useMemo(() => asVendors(details?.food), [details]);
+  const savedVendors = useMemo(() => asVendors(details?.vendors), [details]);
+  const savedFood = useMemo(() => asVendors(details?.food), [details]);
+  const vendorBusinesses = useVendorBusinesses([...savedVendors, ...savedFood]);
+  const vendors = useMemo(() => refreshVendorBusinesses(savedVendors, vendorBusinesses), [savedVendors, vendorBusinesses]);
+  const food = useMemo(() => refreshVendorBusinesses(savedFood, vendorBusinesses), [savedFood, vendorBusinesses]);
   const schedule = useMemo(() => asSchedule(details?.schedule), [details]);
   const experiences = useMemo(() => asExperiences(details?.experiences), [details]);
   const faqs = useMemo(() => asFaqs(details?.faqs), [details]);

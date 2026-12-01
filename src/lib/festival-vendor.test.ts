@@ -1,8 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { linkVendorBusiness, mentionQuery, unlinkVendorBusiness, vendorBusinessSearch, vendorBusinessSlug } from "./festival-vendor";
+import { linkVendorBusiness, mentionQuery, unlinkVendorBusiness, vendorBusinessSearch, vendorBusinessSlug, refreshVendorBusinesses, vendorBusinessIds } from "./festival-vendor";
 
 const business = { id: "business-id", name: "Existing Business", slug: "existingbusiness", subtype: "Food", avatar_url: "logo.jpg", tagline: "Fresh food", bio: "Full bio", website: "https://existingbusiness.com" };
 describe("festival vendor business mentions", () => {
+  it("uses a linked business's updated description", () => {
+    const vendor = linkVendorBusiness({}, business);
+    expect(refreshVendorBusinesses([vendor], [{ ...business, tagline: "Updated description" }])[0]?.description).toBe("Updated description");
+  });
+  it("uses a linked business's updated actual website", () => {
+    const vendor = linkVendorBusiness({}, business);
+    expect(refreshVendorBusinesses([vendor], [{ ...business, website: "https://newwebsite.com" }])[0]?.website).toBe("https://newwebsite.com");
+  });
+  it("refreshes the business name, handle, photo and category without changing the booth", () => {
+    const vendor = { ...linkVendorBusiness({}, business), booth: "14" };
+    expect(refreshVendorBusinesses([vendor], [{ ...business, name: "Renamed Business", slug: "renamedbusiness", avatar_url: "new-logo.jpg", subtype: "Creative" }])[0]).toMatchObject({ name: "Renamed Business", organization_slug: "renamedbusiness", image: "new-logo.jpg", category: "Creative", booth: "14" });
+  });
+  it("clears a removed website rather than retaining a stale one", () => {
+    expect(refreshVendorBusinesses([linkVendorBusiness({}, business)], [{ ...business, website: null }])[0]?.website).toBe("");
+  });
+  it("leaves manual vendors and unavailable businesses unchanged", () => {
+    const manual = { name: "Outside vendor", website: "https://outsidevendor.com", organization_id: "", description: "Manual description" };
+    const linked = linkVendorBusiness({}, business);
+    expect(refreshVendorBusinesses([manual], [business])).toEqual([manual]);
+    expect(refreshVendorBusinesses([linked], [])).toEqual([linked]);
+  });
+  it("fetches a linked business only once across vendor and food lists", () => {
+    expect(vendorBusinessIds([{ organization_id: "business-id" }, { organization_id: "" }, { organization_id: "business-id" }])).toEqual(["business-id"]);
+  });
   it("links tagged vendors to their selected business page", () => {
     expect(vendorBusinessSlug(linkVendorBusiness({}, business))).toBe("existingbusiness");
   });

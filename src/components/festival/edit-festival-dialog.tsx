@@ -8,6 +8,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Loader2, Trash2 } from "lucide-react";
 import { EditableList, ImagePickerField, type FieldSpec, type ItemRecord } from "@/components/festival/festival-editing";
+import { useVendorBusinesses } from "@/hooks/use-vendor-businesses";
+import { refreshVendorBusinesses } from "@/lib/festival-vendor";
 
 const CATEGORY_OPTIONS = [
   "Arts", "Music", "Food", "Film", "Books & Poetry", "Poetry", "Dance", "Theater",
@@ -221,6 +223,9 @@ export function EditFestivalDialog({
   const [experiences, setExperiences] = useState<ItemRecord[]>([]);
   const [vendors, setVendors] = useState<ItemRecord[]>([]);
   const [food, setFood] = useState<ItemRecord[]>([]);
+  const vendorBusinesses = useVendorBusinesses([...vendors, ...food], open);
+  const currentVendors = useMemo(() => refreshVendorBusinesses(vendors, vendorBusinesses), [vendors, vendorBusinesses]);
+  const currentFood = useMemo(() => refreshVendorBusinesses(food, vendorBusinesses), [food, vendorBusinesses]);
   const [faqs, setFaqs] = useState<ItemRecord[]>([]);
   const [updates, setUpdates] = useState<ItemRecord[]>([]);
   const [gallery, setGallery] = useState<string[]>([]);
@@ -677,11 +682,11 @@ export function EditFestivalDialog({
             </Section>
 
             <Section title="Vendors">
-              <EditableList {...listProps} items={vendors} addLabel="Add vendor" dialogTitle="Vendor" fields={VENDOR_FIELDS} reorderable onChange={async (n) => setVendors(n)} />
+              <EditableList {...listProps} items={currentVendors} addLabel="Add vendor" dialogTitle="Vendor" fields={VENDOR_FIELDS} reorderable onChange={async (n) => setVendors(n)} />
             </Section>
 
             <Section title="Food + Drink">
-              <EditableList {...listProps} items={food} addLabel="Add food vendor" dialogTitle="Food vendor" fields={VENDOR_FIELDS} reorderable onChange={async (n) => setFood(n)} />
+              <EditableList {...listProps} items={currentFood} addLabel="Add food vendor" dialogTitle="Food vendor" fields={VENDOR_FIELDS} reorderable onChange={async (n) => setFood(n)} />
             </Section>
 
             <Section title="Highlights">
