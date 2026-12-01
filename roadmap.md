@@ -1,6 +1,7 @@
 # Roadmap
 
 ## In progress
+- [x] Show festival activation RSVPs and paid tickets in the attendee's My Tickets tab, with working ticket details. Existing past-only tickets now open under Past automatically; a real upcoming activation RSVP appeared under Upcoming, opened its ticket page and was cancelled after testing. Nine rule tests pass.
 - [x] Festival back button should go back one step, not to /events
 - [x] Redesign Updates tab to match reference screenshot and seed sample content
 

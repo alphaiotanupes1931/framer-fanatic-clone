@@ -4,6 +4,7 @@ import { FollowOrganizerDialog } from "@/components/tickets/follow-organizer-dia
 import { BannerWatermark } from "@/components/shared/banner-watermark";
 import { navigateExternal, openExternalWindow, closeExternalWindow } from "@/lib/external-nav";
 import { emailMyCancellation } from "@/lib/tickets.functions";
+import { preferredTicketView, ticketViewForStart, type TicketView } from "@/lib/ticket-view";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -1511,7 +1512,7 @@ function MyTicketsTab() {
   };
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<"upcoming" | "past">("upcoming");
+  const [selectedView, setSelectedView] = useState<TicketView | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const reconcile = useServerFn(reconcileMyTickets);
   useEffect(() => {
@@ -1551,7 +1552,7 @@ function MyTicketsTab() {
   if (tickets.length === 0) {
     return (
       <div className="py-12 text-center text-muted-foreground">
-        <p>You haven't bought any tickets yet.</p>
+        <p>You don't have any tickets or RSVPs yet.</p>
         <button
           onClick={() => { setLoading(true); setRefreshKey((k) => k + 1); }}
           className="mt-3 rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground"
@@ -1562,16 +1563,10 @@ function MyTicketsTab() {
     );
   }
   const now = Date.now();
-  // An event that started a moment ago is still happening, so keep tickets in
-  // "Upcoming" for 12 hours past the start time. Tickets whose event details we
-  // can't read stay in Upcoming rather than disappearing into Past.
-  const GRACE_MS = 12 * 60 * 60 * 1000;
-  const shown = tickets.filter((t) => {
-    if (!t.events) return view === "upcoming";
-    const at = new Date(t.events.starts_at).getTime();
-    if (!Number.isFinite(at)) return view === "upcoming";
-    return view === "upcoming" ? at + GRACE_MS >= now : at + GRACE_MS < now;
-  });
+  // A past RSVP is still a real ticket. If there is nothing upcoming, open the
+  // non-empty Past view instead of making the ticket look lost.
+  const view = selectedView ?? preferredTicketView(tickets.map((t) => t.events?.starts_at), now);
+  const shown = tickets.filter((t) => ticketViewForStart(t.events?.starts_at, now) === view);
   // Several tickets for the same event are separate scannable passes.
   // Number them so a buyer can hand out "Ticket 2 of 3" without confusion.
   const totals = new Map<string, number>();
@@ -1586,8 +1581,8 @@ function MyTicketsTab() {
   return (
     <div className="space-y-4">
       <div className="inline-flex rounded-full bg-neutral-100 p-1 text-sm">
-        <button onClick={() => setView("upcoming")} className={`rounded-full px-4 py-1.5 font-semibold ${view === "upcoming" ? "bg-white shadow" : "text-neutral-500"}`}>Upcoming</button>
-        <button onClick={() => setView("past")} className={`rounded-full px-4 py-1.5 font-semibold ${view === "past" ? "bg-white shadow" : "text-neutral-500"}`}>Past</button>
+        <button onClick={() => setSelectedView("upcoming")} className={`rounded-full px-4 py-1.5 font-semibold ${view === "upcoming" ? "bg-white shadow" : "text-neutral-500"}`}>Upcoming</button>
+        <button onClick={() => setSelectedView("past")} className={`rounded-full px-4 py-1.5 font-semibold ${view === "past" ? "bg-white shadow" : "text-neutral-500"}`}>Past</button>
       </div>
       {shown.length === 0 ? (
         <div className="rounded-xl border border-dashed border-neutral-200 py-10 text-center text-sm text-neutral-500">No {view} tickets</div>
@@ -1614,9 +1609,7 @@ function TicketStub({ t, seat, pending, onCancelled }: { t: { id: string; buyer_
   const isFreeRsvp = (t.buyer_total_cents ?? 0) === 0;
   // Match the 12-hour grace used by the Upcoming list so a just-started event
   // still lets the guest release their spot.
-  const upcoming = when && Number.isFinite(when.getTime())
-    ? when.getTime() + 12 * 60 * 60 * 1000 >= Date.now()
-    : true;
+  const upcoming = ticketViewForStart(t.events?.starts_at) === "upcoming";
 
   const cancelRsvp = async () => {
     if (!window.confirm("Cancel this RSVP? Your spot will be released.")) return;
