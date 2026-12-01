@@ -19,7 +19,7 @@ import { pageHead } from "@/lib/seo";
 import { orgPath } from "@/lib/org-paths";
 import { vendorBusinessSlug, refreshVendorBusinesses } from "@/lib/festival-vendor";
 import { useVendorBusinesses } from "@/hooks/use-vendor-businesses";
-import { festivalScheduleDates } from "@/lib/festival-schedule-dates";
+import { festivalScheduleDates, festivalScheduleDateKey, festivalScheduleDateLabel as scheduleDateLabel, parseFestivalScheduleDate } from "@/lib/festival-schedule-dates";
 import { ExpandableText } from "@/components/shared/expandable-text";
 import { externalShare } from "@/lib/share-preview";
 import { siteUrl, titleCase } from "@/lib/utils";
@@ -462,11 +462,6 @@ function asSchedule(v: unknown): ScheduleItem[] {
     .filter((x) => x.name.length > 0);
 }
 
-function scheduleDateLabel(value: string) {
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : format(parsed, "EEE, MMM d");
-}
-
 function ScheduleRow({
   item,
   saved,
@@ -485,6 +480,12 @@ function ScheduleRow({
         )}
         <div className="min-w-0">
           <h3 className="text-base font-bold text-foreground">{item.name}</h3>
+          {item.date && (
+            <div className="mt-1 flex items-center gap-2 text-sm font-semibold text-orange">
+              <CalendarDays className="h-4 w-4 shrink-0" />
+              <span>{scheduleDateLabel(item.date)}</span>
+            </div>
+          )}
           {(item.venue || item.type || item.price) && (
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs font-semibold text-muted-foreground">
               {item.venue && (
@@ -875,10 +876,10 @@ function FestivalDetailPage() {
       if (q && ![item.name, item.venue, item.type, item.description].some((v) => (v ?? "").toLowerCase().includes(q))) {
         return false;
       }
-      if (scheduleDate !== "all" && item.date !== scheduleDate) return false;
+      if (scheduleDate !== "all" && festivalScheduleDateKey(item.date) !== scheduleDate) return false;
       if (scheduleRange === "all" || !item.date) return true;
-      const date = new Date(item.date);
-      if (Number.isNaN(date.getTime())) return true;
+      const date = parseFestivalScheduleDate(item.date);
+      if (!date) return true;
       if (scheduleRange === "today") return date.toDateString() === now.toDateString();
       const day = date.getDay();
       return day === 0 || day === 6;

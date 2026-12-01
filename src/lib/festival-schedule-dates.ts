@@ -1,5 +1,24 @@
+import { format, parseISO } from "date-fns";
+
+export function parseFestivalScheduleDate(value: string): Date | null {
+  if (!value.trim()) return null;
+  const iso = parseISO(value.trim());
+  const date = Number.isNaN(iso.getTime()) ? new Date(value) : iso;
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function festivalScheduleDateKey(value: string): string {
+  const date = parseFestivalScheduleDate(value);
+  return date ? format(date, "yyyy-MM-dd") : value.trim();
+}
+
+export function festivalScheduleDateLabel(value: string): string {
+  const date = parseFestivalScheduleDate(value);
+  return date ? format(date, "EEE, MMM d") : value;
+}
+
 export function festivalScheduleDates(items: readonly { date: string }[]): string[] {
-  return [...new Set(items.map((item) => item.date).filter(Boolean))].sort((a, b) => {
+  return [...new Set(items.map((item) => festivalScheduleDateKey(item.date)).filter(Boolean))].sort((a, b) => {
     const first = Date.parse(a);
     const second = Date.parse(b);
     if (Number.isNaN(first)) return Number.isNaN(second) ? a.localeCompare(b) : 1;
