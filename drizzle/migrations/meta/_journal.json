@@ -519,6 +519,27 @@
       "when": 1795103615413,
       "tag": "0073_bind_artwork_profile_media_to_verified_uploaders",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796084025564,
+      "tag": "0074_independent_festival_activation_registration",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796084194786,
+      "tag": "0075_preserve_activation_dates_and_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796084251415,
+      "tag": "0076_retain_activation_identity_in_older_editors",
+      "breakpoints": true
     }
   ]
 }

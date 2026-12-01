@@ -531,6 +531,8 @@ export type Database = {
           description: string | null
           donations_enabled: boolean
           ends_at: string | null
+          festival_activation_label: string | null
+          festival_activation_section: string | null
           gallery_urls: string[]
           id: string
           image_url: string | null
@@ -543,6 +545,7 @@ export type Database = {
           max_tickets_per_buyer: number | null
           neighborhood: string | null
           organization_id: string | null
+          parent_festival_id: string | null
           price_cents: number
           pricing_mode: string | null
           show_tickets_remaining: boolean
@@ -564,6 +567,8 @@ export type Database = {
           description?: string | null
           donations_enabled?: boolean
           ends_at?: string | null
+          festival_activation_label?: string | null
+          festival_activation_section?: string | null
           gallery_urls?: string[]
           id?: string
           image_url?: string | null
@@ -576,6 +581,7 @@ export type Database = {
           max_tickets_per_buyer?: number | null
           neighborhood?: string | null
           organization_id?: string | null
+          parent_festival_id?: string | null
           price_cents?: number
           pricing_mode?: string | null
           show_tickets_remaining?: boolean
@@ -597,6 +603,8 @@ export type Database = {
           description?: string | null
           donations_enabled?: boolean
           ends_at?: string | null
+          festival_activation_label?: string | null
+          festival_activation_section?: string | null
           gallery_urls?: string[]
           id?: string
           image_url?: string | null
@@ -609,6 +617,7 @@ export type Database = {
           max_tickets_per_buyer?: number | null
           neighborhood?: string | null
           organization_id?: string | null
+          parent_festival_id?: string | null
           price_cents?: number
           pricing_mode?: string | null
           show_tickets_remaining?: boolean
@@ -626,6 +635,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_parent_festival_id_fkey"
+            columns: ["parent_festival_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -3998,6 +4014,10 @@ export type Database = {
           sold: number
         }[]
       }
+      festival_activation_start: {
+        Args: { _fallback: string; _label: string }
+        Returns: string
+      }
       generate_unique_username: {
         Args: { _base: string; _self: string }
         Returns: string
@@ -4203,6 +4223,10 @@ export type Database = {
         }[]
       }
       resolve_referrer: { Args: { _username: string }; Returns: string }
+      rsvp_festival_activation: {
+        Args: { _activation_id: string; _quantity?: number }
+        Returns: Json
+      }
       rsvp_free_event: {
         Args: {
           _event_id: string

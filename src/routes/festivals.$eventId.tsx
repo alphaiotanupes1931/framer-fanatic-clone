@@ -58,6 +58,8 @@ import { PageBackButton } from "@/components/shared/page-back-button";
 import { useUserRole } from "@/hooks/use-user-role";
 import { EditableList, ImagePickerField, uploadFestivalImage, type FieldSpec } from "@/components/festival/festival-editing";
 import { EditFestivalDialog } from "@/components/festival/edit-festival-dialog";
+import { ActivationRegistrationDialog } from "@/components/festival/activation-registration-dialog";
+import { activationAction, type ActivationRegistration } from "@/lib/festival-registration";
 
 
 export const Route = createFileRoute("/festivals/$eventId")({
@@ -159,6 +161,7 @@ type NearbyArtist = {
 };
 
 type ProgramItem = {
+  registration_id: string;
   name: string;
   when: string;
   venue: string;
@@ -170,6 +173,7 @@ type ProgramItem = {
 
 type Experience = ProgramItem;
 type ScheduleItem = {
+  registration_id: string;
   name: string;
   date: string;
   time: string;
@@ -314,6 +318,7 @@ function asProgramItems(v: unknown): ProgramItem[] {
     .filter((x) => x && typeof x.name === "string" && x.name.trim())
     .map((x) => ({
       name: String(x.name).trim(),
+      registration_id: x.registration_id ?? "",
       when: (x.when ?? "").trim(),
       venue: (x.venue ?? "").trim(),
       description: (x.description ?? "").trim(),
@@ -323,9 +328,9 @@ function asProgramItems(v: unknown): ProgramItem[] {
     }));
 }
 
-function ProgramCard({ item, fallbackAction, onOpen }: { item: ProgramItem; fallbackAction: string; onOpen: () => void }) {
-  const action = item.price || fallbackAction;
-  const isFreeAction = action.toLowerCase() === "free";
+function ProgramCard({ item, onOpen, onRegister }: { item: ProgramItem; onOpen: () => void; onRegister: () => void }) {
+  const action = activationAction(item);
+  const isFreeAction = action === "RSVP";
   return (
     <article className="group relative aspect-[1.05/1] min-h-64 overflow-hidden rounded-lg border border-border bg-foreground">
       <Button variant="link" className="absolute inset-0 z-10 h-full w-full rounded-lg" aria-label={`Open ${item.name}`} onClick={onOpen} />
@@ -340,7 +345,8 @@ function ProgramCard({ item, fallbackAction, onOpen }: { item: ProgramItem; fall
         {(item.when || item.venue) && <p className="mt-1 text-xs font-semibold">{[item.when, item.venue].filter(Boolean).join(" · ")}</p>}
         {item.description && <ExpandableText text={item.description} previewLines={2} onReadMore={onOpen} className="mt-1 text-xs leading-relaxed text-background/85" />}
         <Button
-          onClick={onOpen}
+          onClick={onRegister}
+          disabled={!item.registration_id}
           variant={isFreeAction ? "outline" : "brand"}
           size="xs"
           className={isFreeAction ? "relative z-20 mt-2 w-fit border-orange text-orange" : "relative z-20 mt-2 w-fit"}
@@ -369,7 +375,7 @@ function NearbyCard({ href, image, label, title, description }: { href: string; 
   );
 }
 
-function PerformerCard({ item, event, isFree }: { item: ProgramItem; event: EventRow; isFree: boolean }) {
+function PerformerCard({ item, event, onRegister }: { item: ProgramItem; event: EventRow; onRegister: () => void }) {
   const performerUrl = `${siteUrl()}/festivals/${event.id}#festival-performers`;
   const sharePerformer = async () => {
     await externalShare(performerUrl, `${item.name} at ${event.title}`, item.description || undefined);
@@ -406,10 +412,8 @@ function PerformerCard({ item, event, isFree }: { item: ProgramItem; event: Even
               <Share2 /> Share
             </Button>
           </div>
-          <Button asChild variant="outline" size="sm" className="border-orange text-orange">
-            <Link to="/events/$eventId" params={{ eventId: event.id }}>
-              <Ticket /> {isFree ? "RSVP" : "Tickets"}
-            </Link>
+          <Button onClick={onRegister} disabled={!item.registration_id} variant="outline" size="sm" className="border-orange text-orange">
+              <Ticket /> {activationAction(item)}
           </Button>
         </div>
       </div>
@@ -451,6 +455,7 @@ function asSchedule(v: unknown): ScheduleItem[] {
     .filter((x) => x && (typeof x.name === "string" || typeof x.label === "string"))
     .map((x) => ({
       name: (x.name ?? x.detail ?? x.label ?? "").trim(),
+      registration_id: x.registration_id ?? "",
       date: (x.date ?? "").trim(),
       time: (x.time ?? x.label ?? "").trim(),
       venue: (x.venue ?? "").trim(),
@@ -466,10 +471,12 @@ function ScheduleRow({
   item,
   saved,
   onToggleSave,
+  onRegister,
 }: {
   item: ScheduleItem;
   saved: boolean;
   onToggleSave: () => void;
+  onRegister: () => void;
 }) {
   return (
     <article className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-[58px_minmax(0,1fr)_auto] sm:items-start">
@@ -501,6 +508,7 @@ function ScheduleRow({
         </div>
       </div>
       <div className="flex flex-col gap-2 sm:w-40">
+        <Button variant="brand" size="sm" disabled={!item.registration_id} onClick={onRegister}><Ticket /> {activationAction(item)}</Button>
         {/* This saves the whole festival to the visitor's Saved list, and tapping
             again removes it. */}
         <Button
@@ -687,6 +695,7 @@ function FestivalDetailPage() {
   const openFullEdit = () => void navigate({ to: "/festivals/$eventId/edit", params: { eventId } });
   const [shareOpen, setShareOpen] = useState(false);
   const [eventPreview, setEventPreview] = useState<CalendarPreviewState | null>(null);
+  const [registeringActivation, setRegisteringActivation] = useState<ActivationRegistration | null>(null);
   const [previewAsVisitor, setPreviewAsVisitor] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
@@ -804,7 +813,7 @@ function FestivalDetailPage() {
     if (!event) return;
     setEventPreview({
       list: list.map((program) => ({
-        id: event.id,
+        id: program.registration_id || event.id,
         title: program.name,
         description: program.description || null,
         image_url: program.image || null,
@@ -1109,7 +1118,7 @@ function FestivalDetailPage() {
                       listClassName="grid gap-3 sm:grid-cols-2"
                       emptyState={<TabEmpty message="No headliners added yet." />}
                       renderItem={(item) => (
-                        <ProgramCard item={item} fallbackAction={isFree ? "RSVP" : "Tickets"} onOpen={() => openProgram(item, headliners)} />
+                        <ProgramCard item={item} onOpen={() => openProgram(item, headliners)} onRegister={() => setRegisteringActivation(item)} />
                       )}
                     />
                   </div>
@@ -1131,7 +1140,7 @@ function FestivalDetailPage() {
                       listClassName="grid gap-3 sm:grid-cols-2"
                       emptyState={<TabEmpty message="No featured experiences added yet." />}
                       renderItem={(item) => (
-                        <ProgramCard item={item} fallbackAction={isFree ? "Free" : "Tickets"} onOpen={() => openProgram(item, experiences)} />
+                        <ProgramCard item={item} onOpen={() => openProgram(item, experiences)} onRegister={() => setRegisteringActivation(item)} />
                       )}
                     />
                   </div>
@@ -1204,6 +1213,7 @@ function FestivalDetailPage() {
                         item={item}
                         saved={saved}
                         onToggleSave={toggleSave}
+                        onRegister={() => setRegisteringActivation(item)}
                       />
                     );
                   }}
@@ -1227,7 +1237,7 @@ function FestivalDetailPage() {
                         listClassName="grid gap-3 sm:grid-cols-2"
                         emptyState={<TabEmpty message="No headliners added yet." />}
                         renderItem={(item) => (
-                          <ProgramCard item={item} fallbackAction={isFree ? "RSVP" : "Tickets"} onOpen={() => openProgram(item, headliners)} />
+                          <ProgramCard item={item} onOpen={() => openProgram(item, headliners)} onRegister={() => setRegisteringActivation(item)} />
                         )}
                       />
                     </div>
@@ -1248,7 +1258,7 @@ function FestivalDetailPage() {
                 reorderable
                 listClassName="grid gap-4 sm:grid-cols-2"
                 emptyState={<div className="mt-4"><TabEmpty message="Performers have not been announced yet." /></div>}
-                renderItem={(item) => <PerformerCard item={item} event={event} isFree={isFree} />}
+                renderItem={(item) => <PerformerCard item={item} event={event} onRegister={() => setRegisteringActivation(item)} />}
               />
             </section>
 
@@ -1723,6 +1733,7 @@ function FestivalDetailPage() {
           onSaved={() => void refetch()}
         />
       )}
+      {registeringActivation && <ActivationRegistrationDialog key={registeringActivation.registration_id} item={registeringActivation} me={me} onClose={() => setRegisteringActivation(null)} />}
       <ShareToUsersDialog
         open={shareOpen}
         onClose={() => setShareOpen(false)}
