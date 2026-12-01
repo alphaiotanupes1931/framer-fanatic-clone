@@ -1,6 +1,7 @@
 # Roadmap
 
 ## In progress
+- [x] Add festival activation artist @ selection below Admission label and display linked artists under each event. Thirty-six related tests pass; signed-in desktop/mobile checks confirm progressive suggestions, a temporarily saved matching headliner tag survives reload, its link opens the actual artist page, and removal persists. The temporary tag was removed, with no changes to admission or RSVPs.
 - [x] Show festival activation RSVPs and paid tickets in the attendee's My Tickets tab, with working ticket details. Existing past-only tickets now open under Past automatically; a real upcoming activation RSVP appeared under Upcoming, opened its ticket page and was cancelled after testing. Nine rule tests pass.
 - [x] Festival back button should go back one step, not to /events
 - [x] Redesign Updates tab to match reference screenshot and seed sample content

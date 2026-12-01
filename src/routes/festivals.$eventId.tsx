@@ -59,6 +59,7 @@ import { useUserRole } from "@/hooks/use-user-role";
 import { EditableList, ImagePickerField, uploadFestivalImage, type FieldSpec } from "@/components/festival/festival-editing";
 import { EditFestivalDialog } from "@/components/festival/edit-festival-dialog";
 import { ActivationRegistrationDialog } from "@/components/festival/activation-registration-dialog";
+import { FestivalArtistLinks } from "@/components/festival/artist-field";
 import { activationAction, type ActivationRegistration } from "@/lib/festival-registration";
 
 
@@ -161,6 +162,7 @@ type NearbyArtist = {
 };
 
 type ProgramItem = {
+  artists: string;
   registration_id: string;
   name: string;
   when: string;
@@ -173,6 +175,7 @@ type ProgramItem = {
 
 type Experience = ProgramItem;
 type ScheduleItem = {
+  artists: string;
   registration_id: string;
   name: string;
   date: string;
@@ -205,6 +208,7 @@ const PROGRAM_FIELDS: FieldSpec[] = [
   { key: "venue", label: "Venue or stage", placeholder: "Main Stage" },
   { key: "description", label: "Description", type: "textarea" },
   { key: "price", label: "Admission label", placeholder: "Free, RSVP or $25" },
+  { key: "artists", label: "Artists", type: "artists" },
 ];
 
 const SCHEDULE_FIELDS: FieldSpec[] = [
@@ -215,6 +219,7 @@ const SCHEDULE_FIELDS: FieldSpec[] = [
   { key: "venue", label: "Venue or stage", placeholder: "Patriot Plaza" },
   { key: "type", label: "Type", placeholder: "Performance, workshop, parade" },
   { key: "price", label: "Admission label", placeholder: "Free or $10" },
+  { key: "artists", label: "Artists", type: "artists" },
   { key: "description", label: "Description", type: "textarea" },
 ];
 
@@ -319,6 +324,7 @@ function asProgramItems(v: unknown): ProgramItem[] {
     .map((x) => ({
       name: String(x.name).trim(),
       registration_id: x.registration_id ?? "",
+      artists: x.artists ?? "",
       when: (x.when ?? "").trim(),
       venue: (x.venue ?? "").trim(),
       description: (x.description ?? "").trim(),
@@ -344,6 +350,7 @@ function ProgramCard({ item, onOpen, onRegister }: { item: ProgramItem; onOpen: 
         <h3 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{item.name}</h3>
         {(item.when || item.venue) && <p className="mt-1 text-xs font-semibold">{[item.when, item.venue].filter(Boolean).join(" · ")}</p>}
         {item.description && <ExpandableText text={item.description} previewLines={2} onReadMore={onOpen} className="mt-1 text-xs leading-relaxed text-background/85" />}
+        <FestivalArtistLinks value={item.artists} className="text-background" />
         <Button
           onClick={onRegister}
           disabled={!item.registration_id}
@@ -403,6 +410,7 @@ function PerformerCard({ item, event, onRegister }: { item: ProgramItem; event: 
           </p>
         )}
         {item.description && <ExpandableText text={item.description} className="mt-2 text-sm leading-relaxed text-muted-foreground" />}
+        <FestivalArtistLinks value={item.artists} className="text-foreground" />
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" size="sm" aria-label="Save performer">
@@ -458,6 +466,7 @@ function asSchedule(v: unknown): ScheduleItem[] {
       registration_id: x.registration_id ?? "",
       date: (x.date ?? "").trim(),
       time: (x.time ?? x.label ?? "").trim(),
+      artists: x.artists ?? "",
       venue: (x.venue ?? "").trim(),
       type: (x.type ?? "").trim(),
       price: (x.price ?? "").trim(),
@@ -505,6 +514,7 @@ function ScheduleRow({
             </div>
           )}
           {item.description && <ExpandableText text={item.description} className="mt-2 text-sm leading-relaxed text-muted-foreground" />}
+          <FestivalArtistLinks value={item.artists} className="text-foreground" />
         </div>
       </div>
       <div className="flex flex-col gap-2 sm:w-40">

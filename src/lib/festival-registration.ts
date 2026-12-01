@@ -1,4 +1,4 @@
-export type ActivationRegistration = { registration_id: string; name: string; price: string; when?: string; date?: string; time?: string; venue: string; description: string; image: string };
+export type ActivationRegistration = { registration_id: string; name: string; price: string; artists?: string; when?: string; date?: string; time?: string; venue: string; description: string; image: string };
 
 export function activationAdmission(price: string): number | null {
   const label = price.trim();

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { VendorBusinessField } from "@/components/festival/vendor-business-field";
+import { ArtistField } from "@/components/festival/artist-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -192,7 +193,7 @@ export function ImagePickerField({
 export type FieldSpec = {
   key: string;
   label: string;
-  type?: "text" | "textarea" | "image" | "select" | "business";
+  type?: "text" | "textarea" | "image" | "select" | "business" | "artists";
   placeholder?: string;
   options?: string[];
   aspect?: number;
@@ -251,7 +252,9 @@ export function ItemEditorDialog({
         </DialogHeader>
         <div className="space-y-4">
           {fields.map((f) =>
-            f.type === "business" ? (
+            f.type === "artists" ? (
+              <ArtistField key={f.key} label={f.label} value={form[f.key] ?? ""} onChange={(v) => set(f.key, v)} />
+            ) : f.type === "business" ? (
               <VendorBusinessField key={f.key} form={form} onChange={setForm} />
             ) : f.type === "image" ? (
               <ImagePickerField key={f.key} label={f.label} value={form[f.key] ?? ""} onChange={(v) => set(f.key, v)} aspect={f.aspect ?? 4 / 3} />

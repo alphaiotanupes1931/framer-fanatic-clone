@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { EventImage } from "@/components/event-image";
 import { ExpandableText } from "@/components/shared/expandable-text";
+import { FestivalArtistLinks } from "@/components/festival/artist-field";
 import { Ticket, Users, Check } from "lucide-react";
 import { toast } from "sonner";
 
@@ -81,6 +82,7 @@ export function ActivationRegistrationDialog({ item, me, onClose }: { item: Acti
       <DialogHeader><DialogTitle>{item.name}</DialogTitle><DialogDescription>{[item.when || [item.date, item.time].filter(Boolean).join(" · "), item.venue].filter(Boolean).join(" · ") || "Festival activation"}</DialogDescription></DialogHeader>
       {item.image && <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted"><EventImage src={item.image} alt={item.name} className="h-full w-full object-cover" /></div>}
       {item.description && <ExpandableText text={item.description} className="text-sm text-muted-foreground" />}
+      <FestivalArtistLinks value={item.artists ?? ""} className="text-foreground" />
       {registration.isPending ? <p role="status">Loading registration...</p> : registration.isError ? <div className="space-y-3"><p role="alert">Could not load registration.</p><Button variant="outline" onClick={() => void registration.refetch()}>Try again</Button></div> : data && <>
         {!me ? <Button asChild variant="brand"><Link to="/auth" search={{ redirect: `/festivals/${data.event.parent_festival_id}` }}>Sign in to RSVP</Link></Button> : <>
           {!data.owner && data.count > 0 && <div className="space-y-2"><p className="flex items-center gap-2 font-semibold"><Check className="h-4 w-4" /> {data.count} ticket{data.count === 1 ? "" : "s"} for {item.name}</p>{data.tickets.map((ticket) => <div key={ticket.id} className="flex items-center justify-between gap-3 text-sm"><span>{ticket.status === "pending" ? "Payment pending" : "Confirmed"}</span>{ticket.buyer_total_cents === 0 && !ticket.checked_in_at && <Button variant="outline" size="sm" disabled={busy} onClick={() => void cancel(ticket.id)}>Cancel RSVP</Button>}</div>)}<Button asChild variant="outline"><Link to="/profile" search={{ tab: "My Tickets" }}>My Tickets</Link></Button></div>}
