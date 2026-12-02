@@ -388,6 +388,7 @@ function OrganizerStudioPage() {
     supabase.from("events")
       .select("id,title,starts_at,venue_name,location,price_cents,pricing_mode,is_published")
       .eq("user_id", me.id)
+      .is("parent_festival_id", null)
       .order("starts_at", { ascending: false })
       .then(({ data }) => setEvents((data as MyEvent[] | null) ?? []));
   };

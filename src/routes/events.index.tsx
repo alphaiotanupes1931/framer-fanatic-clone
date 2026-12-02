@@ -192,6 +192,7 @@ function EventsPage() {
         .from("events").select("*")
         .eq("is_private_org", false)
         .neq("is_published", false)
+        .is("parent_festival_id", null)
         .gte("starts_at", cutoff.toISOString())
         .order("starts_at", { ascending: true }).limit(24);
       const rows = (data as EventRow[] | null) ?? [];

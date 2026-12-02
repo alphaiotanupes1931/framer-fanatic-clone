@@ -13,6 +13,31 @@ export function activationAction(item: Pick<ActivationRegistration, "price">): s
   return price === null ? "Registration unavailable" : price === 0 ? "RSVP" : `Get tickets · $${(price / 100).toFixed(2)}`;
 }
 
+export function hasStandaloneRegistration(item: Pick<ActivationRegistration, "price" | "registration_id">): boolean {
+  return Boolean(item.registration_id) && activationAdmission(item.price) !== null;
+}
+
+export function activationCardAction(
+  item: Pick<ActivationRegistration, "price" | "registration_id">,
+  festivalIsFree: boolean,
+): { mode: "activation" | "festival"; label: string; isFree: boolean } {
+  const cents = item.registration_id ? activationAdmission(item.price) : null;
+  if (cents !== null) {
+    return {
+      mode: "activation",
+      label: cents === 0 ? "RSVP" : `Get tickets · $${(cents / 100).toFixed(2)}`,
+      isFree: cents === 0,
+    };
+  }
+  const trimmed = item.price.trim();
+  const fallback = festivalIsFree ? "RSVP" : "Tickets";
+  return {
+    mode: "festival",
+    label: trimmed || fallback,
+    isFree: trimmed ? trimmed.toLowerCase() === "free" : festivalIsFree,
+  };
+}
+
 export function activationTicketQueryKey(eventId: string, userId: string | null, page: number) {
   return ["festival-activation-registration", eventId, userId, page] as const;
 }

@@ -87,8 +87,8 @@ function SearchPage() {
         // finished: multi-day events stay until ends_at, single ones for 12
         // hours after they start.
         hasQ
-          ? supabase.from("events").select("id,title,starts_at,venue_name,image_url").eq("is_private_org", false).ilike("title", like).order("starts_at", { ascending: false }).limit(24)
-          : supabase.from("events").select("id,title,starts_at,venue_name,image_url").eq("is_private_org", false).or(`ends_at.gte.${eventCutoff},and(ends_at.is.null,starts_at.gte.${eventCutoff})`).order("starts_at", { ascending: true }).limit(24),
+          ? supabase.from("events").select("id,title,starts_at,venue_name,image_url").eq("is_private_org", false).is("parent_festival_id", null).ilike("title", like).order("starts_at", { ascending: false }).limit(24)
+          : supabase.from("events").select("id,title,starts_at,venue_name,image_url").eq("is_private_org", false).is("parent_festival_id", null).or(`ends_at.gte.${eventCutoff},and(ends_at.is.null,starts_at.gte.${eventCutoff})`).order("starts_at", { ascending: true }).limit(24),
         hasQ
           ? supabase.from("organizations").select(PAGE_FIELDS).eq("is_public", true).eq("hidden_from_showcase", false).in("type", ["business", "arts_org"]).ilike("name", like).limit(100)
           : supabase.from("organizations").select(PAGE_FIELDS).eq("is_public", true).eq("hidden_from_showcase", false).in("type", ["business", "arts_org"]).order("created_at", { ascending: false }).limit(24),
@@ -103,8 +103,8 @@ function SearchPage() {
           : supabase.from("neighborhoods").select("id,name,region").order("name").limit(12),
         // Festivals are events whose category or title reads as a festival.
         hasQ
-          ? supabase.from("events").select("id,title,category,starts_at,venue_name,image_url").eq("is_private_org", false).or(`title.ilike.${like},category.ilike.${like},description.ilike.${like}`).order("starts_at", { ascending: false }).limit(100)
-          : supabase.from("events").select("id,title,category,starts_at,venue_name,image_url").eq("is_private_org", false).or(`ends_at.gte.${eventCutoff},and(ends_at.is.null,starts_at.gte.${eventCutoff})`).order("starts_at", { ascending: true }).limit(100),
+          ? supabase.from("events").select("id,title,category,starts_at,venue_name,image_url").eq("is_private_org", false).is("parent_festival_id", null).or(`title.ilike.${like},category.ilike.${like},description.ilike.${like}`).order("starts_at", { ascending: false }).limit(100)
+          : supabase.from("events").select("id,title,category,starts_at,venue_name,image_url").eq("is_private_org", false).is("parent_festival_id", null).or(`ends_at.gte.${eventCutoff},and(ends_at.is.null,starts_at.gte.${eventCutoff})`).order("starts_at", { ascending: true }).limit(100),
         // Shop items are active products on visible pages; RLS hides the rest.
         hasQ
           ? supabase.from("organization_products").select("id,name,description,price_cents,image_url,organizations:org_id(name,slug,type,avatar_url)").eq("is_active", true).or(`name.ilike.${like},description.ilike.${like}`).order("created_at", { ascending: false }).limit(24)

@@ -446,6 +446,7 @@ function FestivalsPage() {
       )
       .eq("is_published", true)
       .eq("is_private_org", false)
+      .is("parent_festival_id", null)
       .gte("starts_at", new Date(Date.now() - 12 * 3600 * 1000).toISOString())
       .order("starts_at", { ascending: true })
       .limit(300);
@@ -537,6 +538,7 @@ function FestivalsPage() {
         )
         .eq("user_id", me.id)
         .eq("is_published", false)
+        .is("parent_festival_id", null)
         .order("created_at", { ascending: false })
         .limit(100);
       const rows = ((data as Row[] | null) ?? []).filter(

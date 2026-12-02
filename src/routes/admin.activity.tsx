@@ -114,7 +114,7 @@ function ActivityFeedPage() {
       const [posts, stories, events, videos, orgs, comments, members, listings] = await Promise.all([
         win<any>(supabase.from("posts").select("id, user_id, content, post_type, created_at, is_deleted")),
         win<any>(supabase.from("stories").select("id, user_id, title, excerpt, created_at")),
-        win<any>(supabase.from("events").select("id, user_id, title, venue_name, starts_at, created_at")),
+        win<any>(supabase.from("events").select("id, user_id, title, venue_name, starts_at, created_at").is("parent_festival_id", null)),
         win<any>(supabase.from("videos").select("id, user_id, title, created_at")),
         win<any>(supabase.from("organizations").select("id, owner_id, name, type, slug, created_at")),
         win<any>(supabase.from("post_comments").select("id, user_id, post_id, body, created_at")),

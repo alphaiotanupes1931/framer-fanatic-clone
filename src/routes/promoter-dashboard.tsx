@@ -31,7 +31,7 @@ function PromoterDashboardPage() {
   useEffect(() => {
     if (!me) return;
     (async () => {
-      const { data: events } = await supabase.from("events").select("id,title,starts_at").eq("user_id", me.id).order("starts_at", { ascending: false });
+      const { data: events } = await supabase.from("events").select("id,title,starts_at").eq("user_id", me.id).is("parent_festival_id", null).order("starts_at", { ascending: false });
       const list = events ?? [];
       const withSales: Row[] = await Promise.all(list.map(async (e) => {
         const { data: t } = await supabase.from("tickets").select("buyer_total_cents,status").eq("event_id", e.id).eq("status", "paid");

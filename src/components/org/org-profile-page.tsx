@@ -312,7 +312,7 @@ export function OrgProfile() {
     const head = { count: "exact" as const, head: true };
     void Promise.all([
       supabase.from("organization_products").select("id", head).eq("org_id", id),
-      supabase.from("events").select("id", head).eq("organization_id", id).eq("is_exhibition", false).gte("starts_at", nowIso),
+      supabase.from("events").select("id", head).eq("organization_id", id).eq("is_exhibition", false).is("parent_festival_id", null).gte("starts_at", nowIso),
       supabase.from("organization_posts").select("id", head).eq("org_id", id).eq("kind", "update"),
       supabase.from("organization_posts").select("id", head).eq("org_id", id).eq("kind", "press"),
       supabase.from("organization_product_categories").select("id", head).eq("org_id", id),
@@ -1317,6 +1317,7 @@ function EventsTab({ orgId: _orgId, canManage: _canManage }: { orgId: string; ca
         .select("id,title,starts_at,venue_name,image_url,video_url")
         .eq("organization_id", _orgId)
         .eq("is_exhibition", false)
+        .is("parent_festival_id", null)
         .order("starts_at", { ascending: false })
         .limit(50);
       const rows = (data ?? []) as OrgEvent[];
@@ -1424,6 +1425,7 @@ function CalendarTab({ orgId: _orgId }: { orgId: string }) {
         .from("events")
         .select("id,title,starts_at")
         .eq("organization_id", _orgId)
+        .is("parent_festival_id", null)
         .gte("starts_at", from)
         .lt("starts_at", to)
         .order("starts_at", { ascending: true });

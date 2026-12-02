@@ -1377,6 +1377,7 @@ function ArtistEventsTab({ userId }: { userId: string }) {
         .select("id, title, description, starts_at, location, image_url")
         .eq("user_id", userId)
         .is("organization_id", null)
+        .is("parent_festival_id", null)
         .order("starts_at", { ascending: false })
         .limit(50);
       setEvents((data ?? []) as never);
