@@ -41,3 +41,61 @@ export function activationCardAction(
 export function activationTicketQueryKey(eventId: string, userId: string | null, page: number) {
   return ["festival-activation-registration", eventId, userId, page] as const;
 }
+
+export type PromoterEventRecord = {
+  id: string;
+  title: string;
+  starts_at: string;
+  parent_festival_id: string | null;
+};
+
+export type PaidTicketAmount = {
+  event_id: string;
+  buyer_total_cents: number | null;
+};
+
+export type PromoterEventSalesRow = {
+  id: string;
+  title: string;
+  starts_at: string;
+  sold: number;
+  revenue_cents: number;
+};
+
+export function aggregatePromoterEventSales(
+  events: readonly PromoterEventRecord[],
+  paidTickets: readonly PaidTicketAmount[],
+): PromoterEventSalesRow[] {
+  const parentByEventId = new Map<string, string>();
+  const topLevel: PromoterEventRecord[] = [];
+  for (const event of events) {
+    if (event.parent_festival_id === null) {
+      topLevel.push(event);
+      parentByEventId.set(event.id, event.id);
+    }
+  }
+  for (const event of events) {
+    if (event.parent_festival_id !== null && parentByEventId.has(event.parent_festival_id)) {
+      parentByEventId.set(event.id, event.parent_festival_id);
+    }
+  }
+  const totals = new Map<string, { sold: number; revenue_cents: number }>();
+  for (const ticket of paidTickets) {
+    const targetId = parentByEventId.get(ticket.event_id);
+    if (!targetId) continue;
+    const current = totals.get(targetId) ?? { sold: 0, revenue_cents: 0 };
+    current.sold += 1;
+    current.revenue_cents += ticket.buyer_total_cents ?? 0;
+    totals.set(targetId, current);
+  }
+  return topLevel.map((event) => {
+    const summary = totals.get(event.id);
+    return {
+      id: event.id,
+      title: event.title,
+      starts_at: event.starts_at,
+      sold: summary?.sold ?? 0,
+      revenue_cents: summary?.revenue_cents ?? 0,
+    };
+  });
+}

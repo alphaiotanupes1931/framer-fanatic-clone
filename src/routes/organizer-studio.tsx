@@ -407,11 +407,15 @@ function OrganizerStudioPage() {
   useEffect(() => {
     if (!events || events.length === 0) { setOverview({ revenue: 0, net: 0, orders: 0, promoters: 0 }); return; }
     const ids = events.map((e) => e.id);
+    let cancelled = false;
     (async () => {
+      const { data: childEvents } = await supabase.from("events").select("id").in("parent_festival_id", ids);
+      const ticketEventIds = [...ids, ...((childEvents as { id: string }[] | null) ?? []).map((c) => c.id)];
       const [{ data: tRows }, { count: pCount }] = await Promise.all([
-        supabase.from("tickets").select("buyer_total_cents,artist_net_cents,status,event_id").in("event_id", ids).eq("status", "paid"),
+        supabase.from("tickets").select("buyer_total_cents,artist_net_cents,status,event_id").in("event_id", ticketEventIds).eq("status", "paid"),
         supabase.from("event_promoters").select("id", { count: "exact", head: true }).in("event_id", ids),
       ]);
+      if (cancelled) return;
       const rows = (tRows as { buyer_total_cents: number; artist_net_cents: number }[] | null) ?? [];
       setOverview({
         revenue: rows.reduce((s, r) => s + (r.buyer_total_cents ?? 0), 0),
@@ -420,6 +424,7 @@ function OrganizerStudioPage() {
         promoters: pCount ?? 0,
       });
     })();
+    return () => { cancelled = true; };
   }, [events]);
 
   const duplicate = async (e: MyEvent) => {

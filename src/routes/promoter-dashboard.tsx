@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppLayout, useCurrentProfile } from "@/components/app-layout";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { aggregatePromoterEventSales, type PaidTicketAmount, type PromoterEventRecord, type PromoterEventSalesRow } from "@/lib/festival-registration";
 import { Copy, Megaphone, DollarSign, Ticket, Users, TrendingUp, Send, MessageSquare, BarChart3, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/promoter-dashboard")({
   }),
 });
 
-type Row = { id: string; title: string; starts_at: string; sold: number; revenue_cents: number };
+type Row = PromoterEventSalesRow;
 type TabId = "events" | "analytics" | "message" | "social";
 
 const COMMISSION_RATE = 0.10; // 10% of gross for the promoter (indicative)
@@ -30,16 +31,22 @@ function PromoterDashboardPage() {
 
   useEffect(() => {
     if (!me) return;
+    let cancelled = false;
     (async () => {
-      const { data: events } = await supabase.from("events").select("id,title,starts_at").eq("user_id", me.id).is("parent_festival_id", null).order("starts_at", { ascending: false });
-      const list = events ?? [];
-      const withSales: Row[] = await Promise.all(list.map(async (e) => {
-        const { data: t } = await supabase.from("tickets").select("buyer_total_cents,status").eq("event_id", e.id).eq("status", "paid");
-        const paid = (t ?? []) as { buyer_total_cents: number }[];
-        return { id: e.id, title: e.title, starts_at: e.starts_at, sold: paid.length, revenue_cents: paid.reduce((s, x) => s + x.buyer_total_cents, 0) };
-      }));
-      setRows(withSales);
+      const { data: events } = await supabase
+        .from("events")
+        .select("id,title,starts_at,parent_festival_id")
+        .eq("user_id", me.id)
+        .order("starts_at", { ascending: false });
+      const list = (events ?? []) as PromoterEventRecord[];
+      const allIds = list.map((e) => e.id);
+      const paidTickets = allIds.length
+        ? (((await supabase.from("tickets").select("event_id,buyer_total_cents").in("event_id", allIds).eq("status", "paid")).data ?? []) as PaidTicketAmount[])
+        : [];
+      if (cancelled) return;
+      setRows(aggregatePromoterEventSales(list, paidTickets));
     })();
+    return () => { cancelled = true; };
   }, [me?.id]);
 
   const share = (eventId: string) => {

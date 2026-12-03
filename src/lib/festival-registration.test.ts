@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activationAdmission, activationAction, activationCardAction, activationTicketQueryKey, hasStandaloneRegistration } from "./festival-registration";
+import { activationAdmission, activationAction, activationCardAction, activationTicketQueryKey, aggregatePromoterEventSales, hasStandaloneRegistration } from "./festival-registration";
 
 describe("independent activation registration", () => {
   it("keeps free activations free even when the festival charges admission", () => {
@@ -33,5 +33,37 @@ describe("independent activation registration", () => {
   });
   it("never shares attendee cache between accounts", () => {
     expect(activationTicketQueryKey("ainsley", "owner", 0)).not.toEqual(activationTicketQueryKey("ainsley", "guest", 0));
+  });
+  it("rolls paid festival activation tickets into the parent festival row without inflating event count", () => {
+    const rows = aggregatePromoterEventSales(
+      [
+        { id: "fest-1", title: "Baltimore Arts Festival", starts_at: "2026-10-10T16:00:00Z", parent_festival_id: null },
+        { id: "act-1", title: "Printmaking Workshop", starts_at: "2026-10-10T18:00:00Z", parent_festival_id: "fest-1" },
+        { id: "act-2", title: "Poetry Reading", starts_at: "2026-10-11T19:00:00Z", parent_festival_id: "fest-1" },
+        { id: "ev-2", title: "Solo Gallery Night", starts_at: "2026-10-15T22:00:00Z", parent_festival_id: null },
+      ],
+      [
+        { event_id: "act-1", buyer_total_cents: 2500 },
+        { event_id: "act-1", buyer_total_cents: 2500 },
+        { event_id: "fest-1", buyer_total_cents: 4000 },
+        { event_id: "ev-2", buyer_total_cents: 1500 },
+      ],
+    );
+    expect(rows).toEqual([
+      { id: "fest-1", title: "Baltimore Arts Festival", starts_at: "2026-10-10T16:00:00Z", sold: 3, revenue_cents: 9000 },
+      { id: "ev-2", title: "Solo Gallery Night", starts_at: "2026-10-15T22:00:00Z", sold: 1, revenue_cents: 1500 },
+    ]);
+  });
+  it("counts paid activation sales even when the parent festival itself sold zero tickets", () => {
+    const rows = aggregatePromoterEventSales(
+      [
+        { id: "fest-1", title: "Sweet Spot Festival", starts_at: "2026-10-10T16:00:00Z", parent_festival_id: null },
+        { id: "act-1", title: "Eva Mystique", starts_at: "2026-10-11T21:00:00Z", parent_festival_id: "fest-1" },
+      ],
+      [{ event_id: "act-1", buyer_total_cents: 2500 }],
+    );
+    expect(rows).toEqual([
+      { id: "fest-1", title: "Sweet Spot Festival", starts_at: "2026-10-10T16:00:00Z", sold: 1, revenue_cents: 2500 },
+    ]);
   });
 });
