@@ -34,9 +34,9 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { compressImage } from "@/lib/image-compress";
-import { parseReferralEmails, removeReferralEmails, referralRecipientsKey } from "@/lib/referral-recipients";
+import { buildReferralInviteUrl, parseReferralEmails, removeReferralEmails, referralRecipientsKey } from "@/lib/referral-recipients";
 
-interface ReferralNetworkDialogProps {
+export interface ReferralNetworkDialogProps {
   open: boolean;
   onClose: () => void;
   profile?: {
@@ -44,24 +44,18 @@ interface ReferralNetworkDialogProps {
     username?: string | null;
     display_name?: string | null;
   } | null;
+  /** Optional custom dialog title (e.g. when opened from Invite Friends). */
+  title?: string;
+  /** When the invite comes from a group, association, or org page. */
+  group?: { slug: string; name: string };
 }
 
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-
-// Invite links always point at the public domain, never the preview host.
-const PUBLIC_SITE_URL = "https://planetbaltimore.com";
 
 const makeToken = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`)
     .replace(/-/g, "")
     .slice(0, 24);
-
-const buildInviteUrl = (username?: string | null, token?: string) => {
-  const url = new URL("/invite", PUBLIC_SITE_URL);
-  if (username) url.searchParams.set("ref", username);
-  if (token) url.searchParams.set("iv", token);
-  return url.toString();
-};
 
 const TIERS = [
   {
@@ -89,7 +83,15 @@ export function ReferralNetworkDialog({
   open,
   onClose,
   profile,
+  title,
+  group,
 }: ReferralNetworkDialogProps) {
+  const [loadedProfile, setLoadedProfile] = useState<{
+    id?: string;
+    username?: string | null;
+    display_name?: string | null;
+  } | null>(null);
+  const resolvedProfile = profile ?? loadedProfile;
   const [tab, setTab] = useState("link");
   const [copied, setCopied] = useState(false);
   const [email, setEmail] = useState("");
@@ -102,19 +104,36 @@ export function ReferralNetworkDialog({
   const updateRecipients = (raw: string, parsed = false) => {
     setEmail(raw);
     setParsedEmails(parsed ? parseReferralEmails(raw) : []);
-    if (profile?.id) {
-      try { localStorage.setItem(referralRecipientsKey(profile.id), raw); } catch { /* Storage may be unavailable. */ }
+    if (resolvedProfile?.id) {
+      try { localStorage.setItem(referralRecipientsKey(resolvedProfile.id), raw); } catch { /* Storage may be unavailable. */ }
     }
   };
 
   useEffect(() => {
-    if (!open || !profile?.id) return;
+    if (!open || profile) return;
+    let cancelled = false;
+    (async () => {
+      const { data: rows } = await supabase.rpc("my_profile");
+      const row = (rows as unknown as Array<Record<string, any>> | null)?.[0];
+      if (!cancelled && row) {
+        setLoadedProfile({
+          id: row.id,
+          username: row.username ?? null,
+          display_name: row.display_name ?? null,
+        });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [open, profile]);
+
+  useEffect(() => {
+    if (!open || !resolvedProfile?.id) return;
     try {
-      const saved = localStorage.getItem(referralRecipientsKey(profile.id)) ?? "";
+      const saved = localStorage.getItem(referralRecipientsKey(resolvedProfile.id)) ?? "";
       setEmail(saved);
       setParsedEmails(parseReferralEmails(saved));
     } catch { /* Keep the current list when storage is unavailable. */ }
-  }, [open, profile?.id]);
+  }, [open, resolvedProfile?.id]);
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const [imageUrl, setImageUrl] = useState("");
@@ -157,11 +176,11 @@ export function ReferralNetworkDialog({
   
 
   const inviteUrl = useMemo(() => {
-    return buildInviteUrl(profile?.username);
-  }, [profile?.username]);
+    return buildReferralInviteUrl(resolvedProfile?.username, undefined, group?.slug);
+  }, [resolvedProfile?.username, group?.slug]);
 
   const defaultMessage = `Hey! I thought you would love Planet Baltimore. Join through my link and we both get points toward perks.`;
-  const defaultSubject = `From ${profile?.display_name || profile?.username || "A friend"}`;
+  const defaultSubject = `From ${resolvedProfile?.display_name || resolvedProfile?.username || "A friend"}`;
   const [subject, setSubject] = useState("");
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
@@ -303,7 +322,7 @@ export function ReferralNetworkDialog({
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token) throw new Error("Please sign in first");
     const inviterName =
-      profile?.display_name || profile?.username || "A friend";
+      resolvedProfile?.display_name || resolvedProfile?.username || "A friend";
 
     let sent = 0;
     const failures: string[] = [];
@@ -312,7 +331,7 @@ export function ReferralNetworkDialog({
     for (const to of emails) {
       const token = makeToken();
       tokens.set(to, token);
-      const trackedUrl = buildInviteUrl(profile?.username, token);
+      const trackedUrl = buildReferralInviteUrl(resolvedProfile?.username, token, group?.slug);
       const res = await fetch("/lovable/email/transactional/send", {
         method: "POST",
         headers: {
@@ -326,6 +345,7 @@ export function ReferralNetworkDialog({
           templateData: {
             inviterName,
             customSubject: subject.trim() || undefined,
+            personalMessageIntro: group ? `${inviterName} invited you to join ${group.name} on Planet Baltimore.` : undefined,
             personalMessageDocument: richHtmlToEmailDocument(message),
             inviteUrl: trackedUrl,
             imageUrl: imageUrl || undefined,
@@ -346,7 +366,7 @@ export function ReferralNetworkDialog({
       const rows = sentEmails.map((e) => ({
         email: e,
         invited_by: session.user.id,
-        invite_url: buildInviteUrl(profile?.username, tokens.get(e)),
+        invite_url: buildReferralInviteUrl(resolvedProfile?.username, tokens.get(e), group?.slug),
         token: tokens.get(e),
       }));
       const { error } = await supabase.from("invites").insert(rows);
@@ -500,7 +520,7 @@ export function ReferralNetworkDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
       <DialogContent className="w-[calc(100vw-1rem)] sm:w-[min(95vw,720px)] max-w-none max-h-[90vh] overflow-hidden p-0 gap-0">
-        <div className="flex max-h-[85vh] flex-col">
+        <div className="flex max-h-[85vh] min-w-0 flex-col">
           <div className="relative bg-gradient-to-br from-primary to-primary/85 p-4 pr-12 text-primary-foreground sm:p-5 sm:pr-14">
             <button
               type="button"
@@ -512,15 +532,17 @@ export function ReferralNetworkDialog({
             </button>
             <DialogHeader className="pb-1 space-y-0">
               <DialogTitle className="flex items-center gap-2 text-base font-bold text-primary-foreground sm:text-lg">
-                <Gift className="h-4 w-4 sm:h-5 sm:w-5" /> Your Referral Network
+                <Gift className="h-4 w-4 sm:h-5 sm:w-5" /> {title ?? (group ? `Invite Friends to ${group.name}` : "Your Referral Network")}
               </DialogTitle>
             </DialogHeader>
             <p className="mt-1 text-xs text-primary-foreground/90 sm:text-sm">
-              Invite friends and earn points at every level of the chain.
+              {group
+                ? `Invite friends to ${group.name} and earn points at every level of the chain.`
+                : "Invite friends and earn points at every level of the chain."}
             </p>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+          <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
           {/* How it works */}
           <div className="mb-4">
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -586,7 +608,7 @@ export function ReferralNetworkDialog({
             <TabsContent value="link" className="mt-3 space-y-3">
               <div className="rounded-lg border border-border bg-muted/20 p-3">
                 <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                  Your personal referral link
+                  {group ? `Your referral link for ${group.name}` : "Your personal referral link"}
                 </label>
                 <div className="flex gap-2">
                   <div className="min-w-0 flex-1 overflow-hidden rounded-md border border-border bg-background px-2 py-2 text-xs text-muted-foreground">

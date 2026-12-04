@@ -334,9 +334,11 @@ function asProgramItems(v: unknown): ProgramItem[] {
     }));
 }
 
-function ProgramCard({ item, eventId, festivalIsFree, onOpen, onRegister }: { item: ProgramItem; eventId: string; festivalIsFree: boolean; onOpen: () => void; onRegister: () => void }) {
+function ProgramCard({ item, eventId, festivalIsFree, onOpen, onRegister, iconOnlyAction = false }: { item: ProgramItem; eventId: string; festivalIsFree: boolean; onOpen: () => void; onRegister: () => void; iconOnlyAction?: boolean }) {
   const action = activationCardAction(item, festivalIsFree);
-  const actionClass = action.isFree ? "relative z-20 mt-2 w-fit border-orange text-orange" : "relative z-20 mt-2 w-fit";
+  const actionClass = action.isFree
+    ? `relative z-20 mt-2 border-orange text-orange ${iconOnlyAction ? "h-8 w-8 p-0" : "w-fit"}`
+    : `relative z-20 mt-2 ${iconOnlyAction ? "h-8 w-8 p-0" : "w-fit"}`;
   return (
     <article className="group relative aspect-[1.05/1] min-h-64 overflow-hidden rounded-lg border border-border bg-foreground">
       <Button variant="link" className="absolute inset-0 z-10 h-full w-full rounded-lg" aria-label={`Open ${item.name}`} onClick={onOpen} />
@@ -352,12 +354,22 @@ function ProgramCard({ item, eventId, festivalIsFree, onOpen, onRegister }: { it
         {item.description && <ExpandableText text={item.description} previewLines={2} onReadMore={onOpen} className="mt-1 text-xs leading-relaxed text-background/85" />}
         <FestivalArtistLinks value={item.artists} className="text-background" />
         {action.mode === "activation" ? (
-          <Button onClick={onRegister} variant={action.isFree ? "outline" : "brand"} size="xs" className={actionClass}>
-            <Ticket /> {action.label}
+          <Button
+            onClick={onRegister}
+            variant={action.isFree ? "outline" : "brand"}
+            size={iconOnlyAction ? "icon-sm" : "xs"}
+            className={actionClass}
+            {...(iconOnlyAction ? { "aria-label": `Tickets for ${item.name}`, title: action.label } : {})}
+          >
+            <Ticket />
+            {!iconOnlyAction && ` ${action.label}`}
           </Button>
         ) : (
-          <Button asChild variant={action.isFree ? "outline" : "brand"} size="xs" className={actionClass}>
-            <Link to="/events/$eventId" params={{ eventId }}><Ticket /> {action.label}</Link>
+          <Button asChild variant={action.isFree ? "outline" : "brand"} size={iconOnlyAction ? "icon-sm" : "xs"} className={actionClass}>
+            <Link to="/events/$eventId" params={{ eventId }} {...(iconOnlyAction ? { "aria-label": `Tickets for ${item.name}`, title: action.label } : {})}>
+              <Ticket />
+              {!iconOnlyAction && ` ${action.label}`}
+            </Link>
           </Button>
         )}
       </div>
@@ -1146,7 +1158,7 @@ function FestivalDetailPage() {
                       listClassName="grid gap-3 sm:grid-cols-2"
                       emptyState={<TabEmpty message="No headliners added yet." />}
                       renderItem={(item) => (
-                        <ProgramCard item={item} eventId={event.id} festivalIsFree={isFree} onOpen={() => openProgram(item, headliners)} onRegister={() => setRegisteringActivation(item)} />
+                        <ProgramCard item={item} eventId={event.id} festivalIsFree={isFree} onOpen={() => openProgram(item, headliners)} onRegister={() => setRegisteringActivation(item)} iconOnlyAction />
                       )}
                     />
                   </div>
@@ -1267,7 +1279,7 @@ function FestivalDetailPage() {
                         listClassName="grid gap-3 sm:grid-cols-2"
                         emptyState={<TabEmpty message="No headliners added yet." />}
                         renderItem={(item) => (
-                          <ProgramCard item={item} eventId={event.id} festivalIsFree={isFree} onOpen={() => openProgram(item, headliners)} onRegister={() => setRegisteringActivation(item)} />
+                          <ProgramCard item={item} eventId={event.id} festivalIsFree={isFree} onOpen={() => openProgram(item, headliners)} onRegister={() => setRegisteringActivation(item)} iconOnlyAction />
                         )}
                       />
                     </div>

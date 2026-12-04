@@ -734,7 +734,7 @@ function ProfilePage() {
       <InviteFriendsDialog
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        inviteUrl={siteUrl(`/${profile?.username ?? ""}`)}
+        profile={profile}
       />
       <ReferralNetworkDialog
         open={referralOpen}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseReferralEmails, removeReferralEmails, referralRecipientsKey } from "./referral-recipients";
+import { buildReferralInviteUrl, parseReferralEmails, removeReferralEmails, referralRecipientsKey } from "./referral-recipients";
 
 describe("referral recipients", () => {
   it("parses all recipients from the latest send, including lists longer than twenty", () => {
@@ -13,5 +13,10 @@ describe("referral recipients", () => {
   });
   it("keeps saved recipient lists separate for each account", () => {
     expect(referralRecipientsKey("first")).not.toBe(referralRecipientsKey("second"));
+  });
+  it("builds the same /invite referral URL format for personal and group invites", () => {
+    expect(buildReferralInviteUrl("ainsley")).toBe("https://planetbaltimore.com/invite?ref=ainsley");
+    expect(buildReferralInviteUrl("ainsley", "tok123")).toBe("https://planetbaltimore.com/invite?ref=ainsley&iv=tok123");
+    expect(buildReferralInviteUrl("ainsley", "tok123", "mybiz")).toBe("https://planetbaltimore.com/invite?ref=ainsley&iv=tok123&g=mybiz");
   });
 });

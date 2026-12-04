@@ -23,7 +23,7 @@ import { FileUpload } from "@/components/shared/file-upload";
 import { useUserRole } from "@/hooks/use-user-role";
 import {
   Globe, Phone, Mail, MapPin, Clock, Plus, Trash2, ExternalLink, Send,
-  ArrowLeft, Users, Camera, Pencil, Bell, VolumeX, Volume2, Star,
+  ArrowLeft, Users, Camera, Pencil, Bell, VolumeX, Volume2, Star, Eye,
   MessageSquareOff, MessagesSquare,
   Megaphone, Calendar as CalendarIcon, MessageCircle, BarChart3, Image as ImageIcon,
   Folder, Briefcase, Trophy, FileText, UserPlus, MessageSquare, List,
@@ -82,6 +82,7 @@ import { resolveMediaUrl } from "@/components/smart-image";
 import { notifyGroupJoinRequest } from "@/lib/group-requests.functions";
 import { getOrgSeo, unlockOrgWithCode, setOrgAccessCode, getPrivateOrgFallback } from "@/lib/org-access.functions";
 import { orgPath } from "@/lib/org-paths";
+import { effectiveOrgAccess } from "@/lib/org-public-view";
 
 
 
@@ -159,6 +160,7 @@ export function OrgProfile() {
   const [followersOpen, setFollowersOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [editAbout, setEditAbout] = useState(false);
+  const [publicView, setPublicView] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<null | "avatar_url" | "banner_url">(null);
@@ -179,6 +181,20 @@ export function OrgProfile() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setMe(data.session?.user.id ?? null));
   }, []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setPublicView(new URLSearchParams(window.location.search).get("preview") === "public");
+  }, [slug]);
+  const togglePublicView = (next: boolean) => {
+    setPublicView(next);
+    if (next) setEditAbout(false);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (next) url.searchParams.set("preview", "public");
+      else url.searchParams.delete("preview");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  };
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -336,9 +352,18 @@ export function OrgProfile() {
 
   // A staff session borrows the owner's account, so it must not expose
   // owner-only controls (delete the page, hand out staff credentials).
-  const isStaffSession = !!staffMode && !!org && staffMode.slug === org.slug;
-  const isOwner = !!me && me === org.owner_id && !isStaffSession;
-  const canManage = isOwner || isAdmin || isStaffSession;
+  const actualIsStaffSession = !!staffMode && !!org && staffMode.slug === org.slug;
+  const actualIsOwner = !!me && me === org.owner_id && !actualIsStaffSession;
+  const access = effectiveOrgAccess({
+    orgType: org.type,
+    isOwner: actualIsOwner,
+    isAdmin,
+    isStaffSession: actualIsStaffSession,
+    me,
+    publicPreview: publicView,
+  });
+  const { canTogglePublicView, isPublicPreview, isOwner, canManage, isStaffSession } = access;
+  const effectiveMe = access.me;
   const isAssoc = org.type === "community_assoc";
   const isGroup = org.type === "group";
   const isArtist = org.type === "artist";
@@ -378,6 +403,7 @@ export function OrgProfile() {
   const TABS: readonly string[] = BASE_TABS.filter((t) => t !== "Comments" || org.show_comments !== false);
   const VISIBLE_TABS: readonly string[] =
     (isGroup || isAssoc) && canManage ? ["Requests", ...TABS] : TABS;
+  const activeTab = VISIBLE_TABS.includes(tab) ? tab : (VISIBLE_TABS[0] ?? "Posts");
 
   const handleFileUpload = async (field: "avatar_url" | "banner_url", file: File) => {
     file = await compressImage(file);
@@ -426,6 +452,10 @@ export function OrgProfile() {
   };
 
   const toggleJoin = async () => {
+    if (isPublicPreview) {
+      toast.info("You are viewing your page as a visitor. Exit public view to manage it.");
+      return;
+    }
     if (!me) { toast.error("Please sign in first"); return; }
     const pendingJoin = isGroup || isAssoc;
     const mode = !joined && !pendingJoin ? await chooseFollowMode() : { allowDms: true };
@@ -470,7 +500,19 @@ export function OrgProfile() {
         <ArrowLeft className="h-5 w-5" />
       </button>
 
-      {org.is_public === false && (
+      {isPublicPreview && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange/30 bg-orange/10 px-3 py-2">
+          <div className="text-xs font-semibold text-orange">
+            Public view: showing how visitors see {org.name}
+            {org.is_public === false ? " (this page is currently private)" : ""}
+          </div>
+          <Button type="button" variant="outline" size="xs" onClick={() => togglePublicView(false)}>
+            Exit public view
+          </Button>
+        </div>
+      )}
+
+      {org.is_public === false && !isPublicPreview && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
           <Lock className="h-4 w-4 shrink-0 text-amber-700" />
           <div className="min-w-0 flex-1 text-sm text-amber-900">
@@ -591,6 +633,15 @@ export function OrgProfile() {
           )}
         </div>
         <div className="flex w-full flex-wrap items-center justify-start gap-2 pb-1 sm:w-auto sm:justify-end">
+          {canTogglePublicView && !isPublicPreview && (
+            <button
+              type="button"
+              onClick={() => togglePublicView(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-sm font-semibold text-neutral-700 hover:border-[#d4580a] hover:text-[#d4580a]"
+            >
+              <Eye className="h-4 w-4" /> Public view
+            </button>
+          )}
           {canManage && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -719,7 +770,7 @@ export function OrgProfile() {
       <div className="mt-3 px-1 sm:px-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold leading-tight text-neutral-900 sm:text-[26px]">{org.name}</h1>
-          {org.is_public === false && (
+          {org.is_public === false && !isPublicPreview && (
             <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
               <Lock className="h-3 w-3" /> Private
             </span>
@@ -795,7 +846,7 @@ export function OrgProfile() {
 
         <div className="scrollbar-hide mt-6 -mx-1 flex gap-1 overflow-x-auto border-b border-neutral-200 px-1 pb-1 md:flex-wrap md:overflow-x-visible">
           {VISIBLE_TABS.map((t) => {
-            const active = tab === t;
+            const active = activeTab === t;
             const Icon = artistIcons[t] ?? TAB_ICONS[t];
             return (
               <button
@@ -820,7 +871,7 @@ export function OrgProfile() {
         </div>
 
         <div className="py-8">
-          {(isGroup || isAssoc) && canManage && tab === "Requests" && (
+          {(isGroup || isAssoc) && canManage && activeTab === "Requests" && (
             <GroupRequests orgId={org.id} onApproved={() => setMemberCount((c) => c + 1)} onCountChange={setPendingCount} />
           )}
           {(isGroup || isAssoc) && !canManage && memberStatus !== "approved" ? (
@@ -842,18 +893,18 @@ export function OrgProfile() {
             </div>
           ) : (
           <>
-          {tab === "About" && (
+          {activeTab === "About" && (
             <div className="space-y-4">
               {(isGroup || isAssoc) ? (
                 <CollapsibleCard title="About" icon={<FileText className="h-5 w-5 text-[#d4580a]" />}>
                   {isArtsOrg
                     ? <ArtsOrgAboutTab org={org} canManage={canManage} onChange={setOrg} />
-                    : <AboutTab org={org} canManage={canManage} onChange={setOrg} initialEdit={editAbout} onEditClose={() => setEditAbout(false)} />}
+                    : <AboutTab org={org} canManage={canManage} onChange={setOrg} initialEdit={editAbout && !isPublicPreview} onEditClose={() => setEditAbout(false)} />}
                 </CollapsibleCard>
               ) : (
                 isArtsOrg
                   ? <ArtsOrgAboutTab org={org} canManage={canManage} onChange={setOrg} />
-                  : <AboutTab org={org} canManage={canManage} onChange={setOrg} initialEdit={editAbout} onEditClose={() => setEditAbout(false)} />
+                  : <AboutTab org={org} canManage={canManage} onChange={setOrg} initialEdit={editAbout && !isPublicPreview} onEditClose={() => setEditAbout(false)} />
               )}
               {(isGroup || isAssoc) && <>
                 <TextDocTab orgId={org.id} canManage={canManage} field="mission" title="Mission" collapsible emptyTitle="No mission statement yet." emptyHint="" initialValue={org.mission ?? null} onSaved={(mission) => setOrg((current) => current ? { ...current, mission } : current)} />
@@ -861,13 +912,13 @@ export function OrgProfile() {
               </>}
             </div>
           )}
-          {tab === "Events" && <EventsTab orgId={org.id} canManage={isOwner || isStaffSession} />}
-          {(tab === "Exhibitions" || tab === "Exhibition") && <ExhibitionsTab orgId={org.id} canManage={canManage} />}
-          {tab === "Opportunities" && <OpportunitiesTab orgId={org.id} canManage={canManage} />}
-          {tab === "Press" && <PressTab org={org} canManage={canManage} />}
-          {tab === "Updates" && <OrgPostList orgId={org.id} kind="update" canManage={canManage} />}
-          {tab === "Posts" && <OrgPostList orgId={org.id} kind={null} canManage={canManage} />}
-          {tab === "Mission" && (
+          {activeTab === "Events" && <EventsTab orgId={org.id} canManage={isOwner || isStaffSession} />}
+          {(activeTab === "Exhibitions" || activeTab === "Exhibition") && <ExhibitionsTab orgId={org.id} canManage={canManage} />}
+          {activeTab === "Opportunities" && <OpportunitiesTab orgId={org.id} canManage={canManage} />}
+          {activeTab === "Press" && <PressTab org={org} canManage={canManage} />}
+          {activeTab === "Updates" && <OrgPostList orgId={org.id} kind="update" canManage={canManage} publicPreview={isPublicPreview} />}
+          {activeTab === "Posts" && <OrgPostList orgId={org.id} kind={null} canManage={canManage} publicPreview={isPublicPreview} />}
+          {activeTab === "Mission" && (
             <TextDocTab
               orgId={org.id}
               canManage={canManage}
@@ -878,9 +929,9 @@ export function OrgProfile() {
               initialValue={org.mission ?? null}
             />
           )}
-          {tab === "Artists" && <ArtistsTab orgId={org.id} canManage={canManage} />}
-          {tab === "Support" && <SupportTab org={org} canManage={canManage} />}
-          {tab === "Menu" && (
+          {activeTab === "Artists" && <ArtistsTab orgId={org.id} canManage={canManage} />}
+          {activeTab === "Support" && <SupportTab org={org} canManage={canManage} />}
+          {activeTab === "Menu" && (
             <div className="space-y-10">
               <section>
                 <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-neutral-900"><Star className="h-5 w-5 text-[#d4580a]" /> Today's Specials</h3>
@@ -891,12 +942,12 @@ export function OrgProfile() {
               </section>
               <section>
                 <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-neutral-900"><Megaphone className="h-5 w-5 text-[#d4580a]" /> Posts & Updates</h3>
-                <OrgPostList orgId={org.id} kind={null} canManage={canManage} />
+                <OrgPostList orgId={org.id} kind={null} canManage={canManage} publicPreview={isPublicPreview} />
               </section>
             </div>
           )}
-          {tab === "Feed" && <OrgPostList orgId={org.id} kind={null} canManage={canManage} />}
-          {tab === "Services" && (
+          {activeTab === "Feed" && <OrgPostList orgId={org.id} kind={null} canManage={canManage} publicPreview={isPublicPreview} />}
+          {activeTab === "Services" && (
             <div className="space-y-10">
               <section>
                 <PriceItemsSection orgId={org.id} subtype={org.subtype} canManage={canManage} title="Services & Pricing" />
@@ -904,25 +955,25 @@ export function OrgProfile() {
 
             </div>
           )}
-          {org.type === "business" && tab === "Products" && <FashionAlbumsTab orgId={org.id} canManage={canManage} section="products" />}
-          {tab === "Calendar" && <CalendarTab orgId={org.id} />}
-           {(tab === "Followers" || tab === "Members" || tab === "Leaderboard") && <OrgFollowersList orgId={org.id} />}
-          {tab === "Invite" && <InviteTab orgName={org.name} orgSlug={org.slug} isCommunityAssoc={isAssoc} />}
-          {tab === "Polls" && <PollsTab orgId={org.id} canManage={canManage} me={me} />}
-          {tab === "Voting" && <VotingTab orgId={org.id} canManage={canManage} me={me} />}
-          {(tab === "Minutes" || tab === "Resources" || tab === "Documents") && (
-            <DocumentsTab orgId={org.id} canManage={canManage} me={me} label="Document" excludeDocType="By Laws" />
+          {org.type === "business" && activeTab === "Products" && <FashionAlbumsTab orgId={org.id} canManage={canManage} section="products" />}
+          {activeTab === "Calendar" && <CalendarTab orgId={org.id} />}
+           {(activeTab === "Followers" || activeTab === "Members" || activeTab === "Leaderboard") && <OrgFollowersList orgId={org.id} />}
+          {activeTab === "Invite" && <InviteTab orgName={org.name} orgSlug={org.slug} isCommunityAssoc={isAssoc} />}
+          {activeTab === "Polls" && <PollsTab orgId={org.id} canManage={canManage} me={effectiveMe} />}
+          {activeTab === "Voting" && <VotingTab orgId={org.id} canManage={canManage} me={effectiveMe} />}
+          {(activeTab === "Minutes" || activeTab === "Resources" || activeTab === "Documents") && (
+            <DocumentsTab orgId={org.id} canManage={canManage} me={effectiveMe} label="Document" excludeDocType="By Laws" />
           )}
-          {tab === "By Laws" && (
+          {activeTab === "By Laws" && (
             <DocumentsTab
-              orgId={org.id} canManage={canManage} me={me}
+              orgId={org.id} canManage={canManage} me={effectiveMe}
               label="By Laws"
               docType="By Laws"
               emptyTitle="No bylaws uploaded yet."
               emptyHint="Upload your bylaws or governing documents as a PDF."
             />
           )}
-          {tab === "Rules" && (
+          {activeTab === "Rules" && (
             <TextDocTab
               orgId={org.id} canManage={canManage} field="rules"
               title="Community Rules"
@@ -931,17 +982,17 @@ export function OrgProfile() {
               initialValue={org.rules ?? null}
             />
           )}
-          {tab === "Gallery" && <GalleryTab orgId={org.id} canManage={canManage} />}
-          {(tab === "Announcements" || tab === "Promotions") && (
-            <OrgPostList orgId={org.id} kind="update" canManage={canManage} />
+          {activeTab === "Gallery" && <GalleryTab orgId={org.id} canManage={canManage} />}
+          {(activeTab === "Announcements" || activeTab === "Promotions") && (
+            <OrgPostList orgId={org.id} kind="update" canManage={canManage} publicPreview={isPublicPreview} />
           )}
-          {tab === "Jobs" && <OpportunitiesTab orgId={org.id} canManage={canManage} />}
-          {tab === "Stories" && <OrgStoriesTab orgId={org.id} canManage={canManage} allowTags={org.type === "business"} />}
-          {(tab === "Threads" || tab === "Reviews") && <DiscussionTab orgId={org.id} me={me} canManage={canManage} placeholder={tab === "Reviews" ? "Leave a review…" : "Start a thread…"} />}
-          {tab === "Board" && <BoardTab orgId={org.id} canManage={canManage} />}
-          {tab === "Comments" && <DiscussionTab orgId={org.id} me={me} canManage={canManage} placeholder="Leave a comment…" />}
-          {tab === "Dues" && <DuesTab orgId={org.id} ownerId={org.owner_id} canManage={canManage} me={me} />}
-          {isArtist && <ArtistTabContent tab={tab} org={org} canManage={canManage} me={me} />}
+          {activeTab === "Jobs" && <OpportunitiesTab orgId={org.id} canManage={canManage} />}
+          {activeTab === "Stories" && <OrgStoriesTab orgId={org.id} canManage={canManage} allowTags={org.type === "business"} />}
+          {(activeTab === "Threads" || activeTab === "Reviews") && <DiscussionTab orgId={org.id} me={effectiveMe} canManage={canManage} placeholder={activeTab === "Reviews" ? "Leave a review…" : "Start a thread…"} />}
+          {activeTab === "Board" && <BoardTab orgId={org.id} canManage={canManage} />}
+          {activeTab === "Comments" && <DiscussionTab orgId={org.id} me={effectiveMe} canManage={canManage} placeholder="Leave a comment…" />}
+          {activeTab === "Dues" && <DuesTab orgId={org.id} ownerId={org.owner_id} canManage={canManage} me={effectiveMe} />}
+          {isArtist && <ArtistTabContent tab={activeTab} org={org} canManage={canManage} me={effectiveMe} />}
           </>
           )}
         </div>
@@ -1928,8 +1979,8 @@ function TierForm({ orgId, initial, onCancel, onSaved }: {
   );
 }
 
-function OrgPostList({ orgId, kind, canManage }: { orgId: string; kind: string | null; canManage: boolean }) {
-  return <OrgPostListImpl orgId={orgId} kind={kind} canManage={canManage} />;
+function OrgPostList({ orgId, kind, canManage, publicPreview = false }: { orgId: string; kind: string | null; canManage: boolean; publicPreview?: boolean }) {
+  return <OrgPostListImpl orgId={orgId} kind={kind} canManage={canManage} publicPreview={publicPreview} />;
 }
 
 function PressTab({ org, canManage }: { org: Org; canManage: boolean }) {
@@ -2155,7 +2206,7 @@ function PressTab({ org, canManage }: { org: Org; canManage: boolean }) {
   );
 }
 
-function OrgPostListImpl({ orgId, kind, canManage }: { orgId: string; kind: string | null; canManage: boolean }) {
+function OrgPostListImpl({ orgId, kind, canManage, publicPreview = false }: { orgId: string; kind: string | null; canManage: boolean; publicPreview?: boolean }) {
   const [items, setItems] = useState<OrgPost[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<OrgPost | null>(null);
@@ -2516,7 +2567,7 @@ function OrgPostListImpl({ orgId, kind, canManage }: { orgId: string; kind: stri
               if (p.source === "posts") {
                 return (
                   <div className="relative">
-                    <PostSplitView postId={p.id} meId={meId} onDeleted={() => { setActive(null); setItems((prev) => prev.filter((it) => it.id !== p.id)); }} />
+                    <PostSplitView postId={p.id} meId={publicPreview ? null : meId} onDeleted={() => { setActive(null); setItems((prev) => prev.filter((it) => it.id !== p.id)); }} />
                   </div>
                 );
               }
