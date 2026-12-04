@@ -172,7 +172,7 @@ function Nav() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-2"
+          className="hidden md:flex lg:absolute lg:left-1/2 lg:-translate-x-1/2 items-center gap-2"
         >
           <img
             src={pbLogo}
@@ -400,6 +400,7 @@ function QuoteSection() {
 
 function HeroParallax() {
   const ref = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [showVideo, setShowVideo] = useState(false);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
@@ -409,6 +410,9 @@ function HeroParallax() {
     // Defer video mount to after LCP / first paint so the hero image isn't blocked.
     if (typeof window === "undefined") return;
     if (window.matchMedia("(max-width: 767px)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
     const idle = (window as any).requestIdleCallback || ((cb: () => void) => setTimeout(cb, 600));
     const handle = idle(() => setShowVideo(true));
     return () => {
@@ -416,6 +420,21 @@ function HeroParallax() {
       if (cancel && typeof handle === "number") cancel(handle);
     };
   }, []);
+
+  useEffect(() => {
+    if (!showVideo || !ref.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const vid = videoRef.current;
+        if (!vid || !entry) return;
+        if (entry.isIntersecting) void vid.play().catch(() => {});
+        else vid.pause();
+      },
+      { threshold: 0.05 },
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [showVideo]);
 
   return (
     <motion.div ref={ref} style={{ y, scale }} className="absolute inset-0">
@@ -443,6 +462,7 @@ function HeroParallax() {
       {showVideo && (
         <div className="absolute inset-0 hidden md:block pointer-events-none">
           <video
+            ref={videoRef}
             autoPlay
             muted
             loop
@@ -464,10 +484,10 @@ function AnimatedHeadline({ lines, colors }: { lines: string[]; colors?: (string
   return (
     <h1>
       {lines.map((line, li) => (
-        <span key={li} className="block overflow-hidden" style={colors?.[li] ? { color: colors[li] } : undefined}>
+        <span key={li} className="block overflow-hidden pb-[0.08em] -mb-[0.08em]" style={colors?.[li] ? { color: colors[li] } : undefined}>
           <span className="block">
             {line.split(" ").map((word, wi) => (
-              <span key={wi} className="inline-block overflow-hidden align-baseline mr-[0.25em]">
+              <span key={wi} className="inline-block overflow-hidden align-baseline pb-[0.08em] -mb-[0.08em] mr-[0.25em]">
                 <motion.span
                   initial={{ y: "110%" }}
                   animate={{ y: "0%" }}
@@ -714,7 +734,9 @@ function DailyCreators() {
         supabase
           .from("organizations")
           .select("id, name, slug, avatar_url, type")
-          .in("type", ["business", "arts_org"]) as unknown as Promise<{ data: Array<{ id: string; name: string | null; slug: string | null; avatar_url: string | null; type: string }> | null }>,
+          .in("type", ["business", "arts_org"])
+          .not("avatar_url", "is", null)
+          .limit(60) as unknown as Promise<{ data: Array<{ id: string; name: string | null; slug: string | null; avatar_url: string | null; type: string }> | null }>,
       ]);
       if (cancelled) return;
       const artists: DailyCreator[] = ((artistsRes.data ?? []) as DailyCreator[])
@@ -832,7 +854,7 @@ function NextRefreshCountdown() {
 }
 
 function CreatorAvatar({ src, alt }: { src: string; alt: string }) {
-  const url = useSmartImageUrl(src);
+  const url = useSmartImageUrl(src, "avatars");
   if (!url) return null;
   return (
     <motion.img
@@ -944,14 +966,16 @@ function StoriesRotation() {
       <div className="relative max-w-[1200px] mx-auto px-5 md:px-10 py-16 md:py-32 lg:py-40">
         <div className="mb-8 md:mb-12 flex items-center justify-between">
           <div className="text-[10px] md:text-xs uppercase tracking-widest text-ink/50">Stories from Baltimore</div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5">
             {stories.slice(0, Math.min(stories.length, 8)).map((_, i) => (
               <button
                 key={i}
                 aria-label={`Story ${i + 1}`}
                 onClick={() => setIdx(i)}
-                className={`h-1.5 rounded-full transition-all ${i === idx ? "w-6 bg-ink" : "w-1.5 bg-ink/25"}`}
-              />
+                className="inline-flex h-8 min-w-[24px] items-center justify-center px-1"
+              >
+                <span className={`block h-1.5 rounded-full transition-all ${i === idx ? "w-6 bg-ink" : "w-1.5 bg-ink/25"}`} />
+              </button>
             ))}
           </div>
         </div>

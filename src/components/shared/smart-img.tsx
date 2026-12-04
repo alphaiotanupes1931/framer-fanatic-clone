@@ -24,7 +24,7 @@ export function Img({
     <img
       {...rest}
       className={`${className ?? ""} transition-opacity duration-200 ${ready ? "opacity-100" : "opacity-0"}`}
-      loading={loading ?? "eager"}
+      loading={loading ?? "lazy"}
       decoding={decoding ?? "async"}
       src={resolved ?? undefined}
       onLoad={(e) => { setReady(true); rest.onLoad?.(e); }}
@@ -37,10 +37,10 @@ export function Img({
 type AvatarImageProps = React.ComponentProps<typeof AvatarImage>;
 
 /** Avatar image that signs private storage URLs before rendering. */
-export function SmartAvatarImage({ src, ...rest }: AvatarImageProps) {
+export function SmartAvatarImage({ src, loading, decoding, ...rest }: AvatarImageProps) {
   const resolved = useSmartImageUrl(typeof src === "string" ? src : undefined, "avatars");
   if (!resolved) return null;
-  return <AvatarImage {...rest} src={resolved} />;
+  return <AvatarImage loading={loading ?? "lazy"} decoding={decoding ?? "async"} {...rest} src={resolved} />;
 }
 
 /** <video> that re-signs private storage URLs before playback. */

@@ -345,7 +345,7 @@ function ProfilePage() {
       )}
       <div className="rounded-2xl border border-border bg-card overflow-hidden sm:rounded-3xl">
         <div
-          className="relative aspect-[3/1] bg-gradient-to-br from-neutral-200 to-neutral-300"
+          className="relative aspect-[3/1] overflow-hidden bg-gradient-to-br from-neutral-200 to-neutral-300"
           style={bannerSrc ? { backgroundImage: `url(${bannerSrc})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
         >
           <div className="absolute left-3 top-3 z-10 flex items-center gap-2 sm:left-4 sm:top-4">
@@ -375,7 +375,7 @@ function ProfilePage() {
             type="button"
             onClick={() => bannerInputRef.current?.click()}
             disabled={uploadingBanner}
-            className="absolute bottom-2 right-2 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-black/80 disabled:opacity-60 sm:bottom-3 sm:right-3 sm:px-4 sm:py-2 sm:text-xs"
+            className="absolute bottom-2 right-2 z-10 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-black/80 disabled:opacity-60 sm:bottom-3 sm:right-3 sm:px-4 sm:py-2 sm:text-xs"
           >
             <Camera className="h-3.5 w-3.5" /> {uploadingBanner ? "Uploading..." : profile?.banner_url ? "Change banner" : "Add banner"}
           </button>
@@ -1326,9 +1326,9 @@ function CVSection({ section, userId, items, canEdit, onChange }: {
               <div className="rounded-lg bg-muted/30 p-3 space-y-2">
                 <div className="grid grid-cols-[100px_1fr] gap-2">
                   <input value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} placeholder="Year"
-                    className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                    className="min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
                   <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Title"
-                    className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                    className="min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
                 </div>
                 <input value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} placeholder="Venue / Location (optional)"
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />

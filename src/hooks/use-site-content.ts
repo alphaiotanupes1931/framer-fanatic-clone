@@ -66,30 +66,49 @@ export const SITE_CONTENT_DEFAULTS: Record<string, string> = {
 
 export const SITE_CONTENT_KEYS = Object.keys(SITE_CONTENT_DEFAULTS);
 
-export function useSiteContent() {
-  // Always start from defaults so SSR and first client render match.
-  // Cached values are merged in a post-hydration effect.
-  const [content, setContent] = useState<Record<string, string>>(SITE_CONTENT_DEFAULTS);
-  const [loading, setLoading] = useState(true);
+let siteContentMemory: Record<string, string> | null = null;
+let siteContentPromise: Promise<Record<string, string>> | null = null;
 
-  useEffect(() => {
-    // Hydrate from localStorage after mount to avoid SSR/CSR mismatch.
-    try {
-      const raw = window.localStorage.getItem(CACHE_KEY);
-      if (raw) setContent((prev) => ({ ...prev, ...JSON.parse(raw) }));
-    } catch {}
-    let cancelled = false;
-    (async () => {
+function fetchSiteContentOnce(): Promise<Record<string, string>> {
+  if (siteContentMemory) return Promise.resolve(siteContentMemory);
+  if (!siteContentPromise) {
+    siteContentPromise = (async () => {
       const { data } = await supabase.from("site_content").select("key, value");
-      if (cancelled) return;
       const merged = { ...SITE_CONTENT_DEFAULTS };
       (data || []).forEach((row: { key: string; value: unknown }) => {
         if (typeof row.value === "string") merged[row.key] = row.value;
         else if (row.value != null) merged[row.key] = String(row.value);
       });
+      siteContentMemory = merged;
+      try { window.localStorage.setItem(CACHE_KEY, JSON.stringify(merged)); } catch {}
+      return merged;
+    })().finally(() => {
+      siteContentPromise = null;
+    });
+  }
+  return siteContentPromise;
+}
+
+export function useSiteContent() {
+  // Always start from defaults so SSR and first client render match.
+  // Cached values are merged in a post-hydration effect.
+  const [content, setContent] = useState<Record<string, string>>(siteContentMemory ?? SITE_CONTENT_DEFAULTS);
+  const [loading, setLoading] = useState(!siteContentMemory);
+
+  useEffect(() => {
+    // Hydrate from localStorage after mount to avoid SSR/CSR mismatch.
+    if (!siteContentMemory) {
+      try {
+        const raw = window.localStorage.getItem(CACHE_KEY);
+        if (raw) setContent((prev) => ({ ...prev, ...JSON.parse(raw) }));
+      } catch {}
+    }
+    let cancelled = false;
+    (async () => {
+      const merged = await fetchSiteContentOnce();
+      if (cancelled) return;
       setContent(merged);
       setLoading(false);
-      try { window.localStorage.setItem(CACHE_KEY, JSON.stringify(merged)); } catch {}
     })();
     return () => { cancelled = true; };
   }, []);

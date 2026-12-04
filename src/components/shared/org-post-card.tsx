@@ -27,7 +27,7 @@ export function OrgPostCard({ post }: { post: OrgFeedPost }) {
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-sm transition-all duration-200 hover:shadow-md">
       {post.video_url ? (
-        <SmartVideo src={post.video_url} className="max-h-[320px] w-full bg-black object-contain" controls />
+        <SmartVideo src={post.video_url} preload="metadata" className="max-h-[320px] w-full bg-black object-contain" controls />
       ) : first ? (
         <Link {...orgPath}>
           <Img src={first} alt={post.title || post.org_name} className="max-h-[520px] w-full bg-muted object-contain" />

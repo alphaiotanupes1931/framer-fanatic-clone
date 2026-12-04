@@ -27,6 +27,13 @@ import { RepostEmbed } from "@/components/shared/repost-embed";
 import { myRepostId, toggleRepostPost } from "@/lib/repost";
 import { Facepile } from "@/components/shared/facepile";
 import { OrgLink } from "@/components/org/org-link";
+import {
+  invalidatePostEngagement,
+  loadMyRepostStatus,
+  loadPostLikes,
+  loadPostReposts,
+  setCachedMyRepostStatus,
+} from "@/lib/feed-batch";
 
 type Post = {
   id: string;
@@ -148,6 +155,8 @@ export function PostCard({ post, currentUserId, onDelete, onPinnedChange, reason
     if (res.error) {
       setLiked(wasLiked);
       setLikes((n) => n + (wasLiked ? 1 : -1));
+    } else {
+      invalidatePostEngagement(post.id, originalPostId);
     }
   };
 
@@ -156,17 +165,17 @@ export function PostCard({ post, currentUserId, onDelete, onPinnedChange, reason
     let cancelled = false;
     (async () => {
       const [likeRows, repostRows, commentRows] = await Promise.all([
-        supabase.from("post_likes").select("user_id", { count: "exact" }).eq("post_id", post.id).limit(3),
-        supabase.from("posts").select("user_id", { count: "exact" }).eq("repost_of_post_id", originalPostId).eq("is_deleted", false).limit(3),
+        loadPostLikes(post.id),
+        loadPostReposts(originalPostId),
         post.repost_of_post_id
           ? supabase.from("post_comments").select("id", { count: "exact", head: true }).eq("post_id", post.id)
           : Promise.resolve({ count: null } as { count: number | null }),
       ]);
       if (cancelled) return;
-      setLikerIds(((likeRows.data ?? []) as { user_id: string }[]).map((r) => r.user_id));
-      setReposterIds(((repostRows.data ?? []) as { user_id: string }[]).map((r) => r.user_id));
-      setRepostCount(repostRows.count ?? ((repostRows.data ?? []) as unknown[]).length);
-      if (post.repost_of_post_id) setLikes(likeRows.count ?? ((likeRows.data ?? []) as unknown[]).length);
+      setLikerIds(likeRows.userIds);
+      setReposterIds(repostRows.userIds);
+      setRepostCount(repostRows.count);
+      if (post.repost_of_post_id) setLikes(likeRows.count);
       if (post.repost_of_post_id && typeof commentRows.count === "number") setCommentCount(commentRows.count);
     })();
     return () => { cancelled = true; };
@@ -177,9 +186,11 @@ export function PostCard({ post, currentUserId, onDelete, onPinnedChange, reason
     let cancelled = false;
     if (!currentUserId) { setReposted(false); return; }
     const targetPost = post.repost_of_post_id ?? (post.repost_of_event_id ? null : post.id);
-    void myRepostId({ postId: targetPost, eventId: post.repost_of_event_id ?? null }).then((id) => {
-      if (!cancelled) setReposted(!!id);
-    });
+    void loadMyRepostStatus(currentUserId, { postId: targetPost, eventId: post.repost_of_event_id ?? null }).then(
+      (isReposted) => {
+        if (!cancelled) setReposted(isReposted);
+      },
+    );
     return () => { cancelled = true; };
   }, [currentUserId, post.id, post.repost_of_post_id, post.repost_of_event_id]);
 
@@ -192,6 +203,9 @@ export function PostCard({ post, currentUserId, onDelete, onPinnedChange, reason
     try {
       const now = await toggleRepostPost(post.id);
       setReposted(now);
+      const targetPost = post.repost_of_post_id ?? (post.repost_of_event_id ? null : post.id);
+      setCachedMyRepostStatus(currentUserId, { postId: targetPost, eventId: post.repost_of_event_id ?? null }, now);
+      invalidatePostEngagement(post.id, originalPostId);
       toast.success(now ? "Reposted to your page" : "Repost removed");
     } catch (e) {
       setReposted(!next);

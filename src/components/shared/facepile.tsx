@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SmartAvatarImage } from "@/components/shared/smart-img";
-import { supabase } from "@/integrations/supabase/client";
-
-type Person = { id: string; display_name: string | null; username: string | null; avatar_url: string | null };
+import { loadPublicProfiles, type PublicProfileSummary as Person } from "@/lib/feed-batch";
 
 /** Small stack of profile photos, like the "liked by" row on Instagram. */
 export function Facepile({
@@ -23,8 +21,8 @@ export function Facepile({
     let cancelled = false;
     const ids = userIds.slice(0, 3);
     if (!ids.length) { setPeople([]); return; }
-    void supabase.rpc("public_profiles_by_ids", { _ids: ids }).then(({ data }) => {
-      if (!cancelled) setPeople((data ?? []) as Person[]);
+    void loadPublicProfiles(ids).then((rows) => {
+      if (!cancelled) setPeople(rows);
     });
     return () => { cancelled = true; };
   }, [userIds.join(",")]);

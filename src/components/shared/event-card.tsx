@@ -11,10 +11,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/components/app-layout";
 import { toast } from "sonner";
 import { externalShare } from "@/lib/share-preview";
-import { myRepostId, toggleRepostEvent } from "@/lib/repost";
+import { toggleRepostEvent } from "@/lib/repost";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { Img } from "@/components/shared/smart-img";
 import { stripHtml, stripUrls } from "@/lib/text-utils";
+import {
+  loadEventSaved,
+  loadMyRepostStatus,
+  setCachedEventSaved,
+  setCachedMyRepostStatus,
+} from "@/lib/feed-batch";
 
 type EventRow = {
   id: string;
@@ -38,18 +44,9 @@ export function EventCard({ event, compact = false, onDeleted, draft = false, fe
   const when = event.date ?? event.starts_at ?? null;
   const eventDate = when ? new Date(when) : null;
   const resolvedImage = useEventImageUrl(event.image_url);
-  const [imgOk, setImgOk] = useState(false);
-  useEffect(() => {
-    setImgOk(false);
-    if (!resolvedImage) return;
-    let cancelled = false;
-    const probe = new Image();
-    probe.onload = () => { if (!cancelled) setImgOk(true); };
-    probe.onerror = () => { if (!cancelled) setImgOk(false); };
-    probe.src = resolvedImage;
-    return () => { cancelled = true; };
-  }, [resolvedImage]);
-  const showImage = !!resolvedImage && imgOk;
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => { setImgFailed(false); }, [resolvedImage]);
+  const showImage = !!resolvedImage && !imgFailed;
   const me = useCurrentProfile();
   const isAdmin = useIsAdmin();
   const isOwner = !!me?.id && !!event.user_id && me.id === event.user_id;
@@ -84,17 +81,16 @@ export function EventCard({ event, compact = false, onDeleted, draft = false, fe
   useEffect(() => {
     if (!me?.id) { setReposted(false); return; }
     let cancelled = false;
-    void myRepostId({ eventId: event.id }).then((id) => { if (!cancelled) setReposted(!!id); });
+    void loadMyRepostStatus(me.id, { eventId: event.id }).then((yes) => { if (!cancelled) setReposted(yes); });
     return () => { cancelled = true; };
   }, [me?.id, event.id]);
 
   useEffect(() => {
     if (compact || !me?.id) return;
     let cancelled = false;
-    (async () => {
-      const { data } = await supabase.from("event_saves").select("event_id").eq("event_id", event.id).eq("user_id", me.id).maybeSingle();
-      if (!cancelled && data) setSaved(true);
-    })();
+    void loadEventSaved(me.id, event.id).then((yes) => {
+      if (!cancelled) setSaved(yes);
+    });
     return () => { cancelled = true; };
   }, [me?.id, event.id, compact]);
 
@@ -103,10 +99,11 @@ export function EventCard({ event, compact = false, onDeleted, draft = false, fe
     if (!me?.id) { toast.error("Sign in to save"); return; }
     const was = saved;
     setSaved(!was);
+    setCachedEventSaved(me.id, event.id, !was);
     const res = was
       ? await supabase.from("event_saves").delete().eq("event_id", event.id).eq("user_id", me.id)
       : await supabase.from("event_saves").upsert({ event_id: event.id, user_id: me.id }, { onConflict: "event_id,user_id", ignoreDuplicates: true });
-    if (res.error) { setSaved(was); toast.error(res.error.message); }
+    if (res.error) { setSaved(was); setCachedEventSaved(me.id, event.id, was); toast.error(res.error.message); }
     else toast.success(was ? "Removed from saved" : "Saved");
   };
 
@@ -118,6 +115,7 @@ export function EventCard({ event, compact = false, onDeleted, draft = false, fe
     try {
       const now = await toggleRepostEvent(event.id);
       setReposted(now);
+      if (me?.id) setCachedMyRepostStatus(me.id, { eventId: event.id }, now);
       toast.success(now ? "Reposted to your page" : "Repost removed");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : ((err as any)?.message || "Could not repost"));
@@ -195,7 +193,7 @@ export function EventCard({ event, compact = false, onDeleted, draft = false, fe
           alt={event.title}
           loading="lazy"
           decoding="async"
-          onError={() => setImgOk(false)}
+          onError={() => setImgFailed(true)}
           className="h-full w-full object-cover"
         />
         {event.is_free && (

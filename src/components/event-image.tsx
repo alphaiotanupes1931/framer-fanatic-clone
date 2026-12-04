@@ -9,12 +9,12 @@ export function useEventImageUrl(src: string | null | undefined): string | null 
   return useSmartImageUrl(src || undefined, "event-images");
 }
 
-export function EventImage({ src, alt, className }: { src: string | null | undefined; alt: string; className?: string }) {
+export function EventImage({ src, alt, className, loading = "lazy" }: { src: string | null | undefined; alt: string; className?: string; loading?: "lazy" | "eager" }) {
   const url = useEventImageUrl(src);
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [url]);
   if (!url || failed) return null;
-  return <img src={url} alt={alt} className={className} loading="eager" decoding="async" onError={() => setFailed(true)} />;
+  return <img src={url} alt={alt} className={className} loading={loading} decoding="async" onError={() => setFailed(true)} />;
 }
 
 export { SUPABASE_HOST };

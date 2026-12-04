@@ -66,14 +66,14 @@ function MarketplacePage() {
           )}
         />
 
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative w-full lg:w-72 lg:shrink-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search listings…" className="w-full rounded-full border border-border bg-card py-2 pl-10 pr-4 text-sm outline-none focus:border-[#d4580a]" />
           </div>
-          <div className="flex gap-2 overflow-x-auto">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
             {CATEGORIES.map((c) => (
-              <button key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold capitalize transition ${cat === c ? "border-[#d4580a] bg-[#d4580a] text-white" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}>
+              <button key={c} onClick={() => setCat(c)} className={`min-h-[36px] shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold capitalize transition ${cat === c ? "border-[#d4580a] bg-[#d4580a] text-white" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}>
                 {c.replace("-", " ")}
               </button>
             ))}
@@ -151,20 +151,20 @@ function NewListingDialog({ onClose, onCreated, sellerId }: { onClose: () => voi
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-2xl bg-background p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-background p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h2 className="mb-3 font-display text-xl font-bold text-foreground">New listing</h2>
         <div className="space-y-2 text-sm">
           <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Title" className="w-full rounded-lg border border-border px-3 py-2" />
           <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description" rows={3} className="w-full rounded-lg border border-border px-3 py-2" />
-          <div className="grid grid-cols-2 gap-2">
-            <input value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Price ($)" inputMode="decimal" className="rounded-lg border border-border px-3 py-2" />
-            <input value={form.neighborhood} onChange={(e) => setForm({ ...form, neighborhood: e.target.value })} placeholder="Neighborhood" className="rounded-lg border border-border px-3 py-2" />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <input value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Price ($)" inputMode="decimal" className="min-w-0 rounded-lg border border-border px-3 py-2" />
+            <input value={form.neighborhood} onChange={(e) => setForm({ ...form, neighborhood: e.target.value })} placeholder="Neighborhood" className="min-w-0 rounded-lg border border-border px-3 py-2" />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-border bg-card px-3 py-2 capitalize">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="min-w-0 rounded-lg border border-border bg-card px-3 py-2 capitalize">
               {CATEGORIES.filter(c => c !== "all").map((c) => <option key={c} value={c}>{c.replace("-", " ")}</option>)}
             </select>
-            <select value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })} className="rounded-lg border border-border bg-card px-3 py-2 capitalize">
+            <select value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })} className="min-w-0 rounded-lg border border-border bg-card px-3 py-2 capitalize">
               {CONDITIONS.map((c) => <option key={c} value={c}>{c.replace("-", " ")}</option>)}
             </select>
           </div>

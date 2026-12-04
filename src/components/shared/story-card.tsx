@@ -17,6 +17,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Img, SmartAvatarImage } from "@/components/shared/smart-img";
+import { loadStoryReaction, setCachedStoryReaction } from "@/lib/feed-batch";
 
 type Story = {
   id: string;
@@ -74,15 +75,11 @@ export function StoryCard({ story, featured = false, currentUserId, isAdmin: isA
   useEffect(() => {
     if (!currentUserId) return;
     let cancelled = false;
-    (async () => {
-      const [likeRes, saveRes] = await Promise.all([
-        supabase.from("story_likes").select("story_id").eq("story_id", story.id).eq("user_id", currentUserId).maybeSingle(),
-        supabase.from("story_saves").select("story_id").eq("story_id", story.id).eq("user_id", currentUserId).maybeSingle(),
-      ]);
+    void loadStoryReaction(currentUserId, story.id).then((state) => {
       if (cancelled) return;
-      if (likeRes.data) setLiked(true);
-      if (saveRes.data) setSaved(true);
-    })();
+      setLiked(state.liked);
+      setSaved(state.saved);
+    });
     return () => { cancelled = true; };
   }, [currentUserId, story.id]);
 
@@ -91,10 +88,16 @@ export function StoryCard({ story, featured = false, currentUserId, isAdmin: isA
     if (!currentUserId) { toast.error("Sign in to like"); return; }
     const was = liked;
     setLiked(!was); setLikes((n) => n + (was ? -1 : 1));
+    setCachedStoryReaction(currentUserId, story.id, { liked: !was });
     const res = was
       ? await supabase.from("story_likes").delete().eq("story_id", story.id).eq("user_id", currentUserId)
       : await supabase.from("story_likes").insert({ story_id: story.id, user_id: currentUserId });
-    if (res.error) { setLiked(was); setLikes((n) => n + (was ? 1 : -1)); toast.error(res.error.message); }
+    if (res.error) {
+      setLiked(was);
+      setLikes((n) => n + (was ? 1 : -1));
+      setCachedStoryReaction(currentUserId, story.id, { liked: was });
+      toast.error(res.error.message);
+    }
   };
   const openShare = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); setShareOpen(true); };
   const sendExternal = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); void externalShare(storyUrl, story.title, cleanExcerpt || undefined); };
@@ -114,10 +117,15 @@ export function StoryCard({ story, featured = false, currentUserId, isAdmin: isA
     if (!currentUserId) { toast.error("Sign in to save"); return; }
     const was = saved;
     setSaved(!was);
+    setCachedStoryReaction(currentUserId, story.id, { saved: !was });
     const res = was
       ? await supabase.from("story_saves").delete().eq("story_id", story.id).eq("user_id", currentUserId)
       : await supabase.from("story_saves").insert({ story_id: story.id, user_id: currentUserId });
-    if (res.error) { setSaved(was); toast.error(res.error.message); }
+    if (res.error) {
+      setSaved(was);
+      setCachedStoryReaction(currentUserId, story.id, { saved: was });
+      toast.error(res.error.message);
+    }
     else toast.success(was ? "Removed from saved" : "Saved");
   };
 

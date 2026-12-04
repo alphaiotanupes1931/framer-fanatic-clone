@@ -3,6 +3,25 @@ import { Link, useRouterState } from "@tanstack/react-router";
 
 const KEY = "pb-cookie-consent";
 
+const STANDALONE_PREFIXES = [
+  "/about",
+  "/auth",
+  "/onboarding",
+  "/privacy",
+  "/cookies",
+  "/terms",
+  "/welcome",
+  "/reset-password",
+  "/business-login",
+  "/unsubscribe",
+  "/admin",
+];
+
+function hasMobileBottomNav(pathname: string) {
+  if (pathname === "/") return false;
+  return !STANDALONE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 export function CookieBanner() {
   const [show, setShow] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -17,10 +36,11 @@ export function CookieBanner() {
     try { localStorage.setItem(KEY, v); } catch {}
     setShow(false);
   };
+  const liftForMobileNav = hasMobileBottomNav(pathname);
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-[60]"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      className={`fixed inset-x-0 z-[60] ${liftForMobileNav ? "bottom-[72px] lg:bottom-0" : "bottom-0"}`}
+      style={liftForMobileNav ? undefined : { paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="border-t border-white/10 bg-neutral-900/95 px-3 py-2 text-white backdrop-blur md:px-6 dark:bg-card/95 dark:text-card-foreground dark:border-border">
         <div className="mx-auto flex max-w-5xl items-center gap-3">
@@ -32,13 +52,13 @@ export function CookieBanner() {
           <div className="flex flex-shrink-0 gap-1.5">
             <button
               onClick={() => decide("declined")}
-              className="rounded-full border border-white/20 px-3 py-1 text-[11px] font-medium hover:bg-white/10 md:px-4 md:py-1.5 md:text-xs dark:border-border dark:hover:bg-hover"
+              className="min-h-[36px] rounded-full border border-white/20 px-3.5 py-1.5 text-[11px] font-medium hover:bg-white/10 md:px-4 md:text-xs dark:border-border dark:hover:bg-hover"
             >
               Decline
             </button>
             <button
               onClick={() => decide("accepted")}
-              className="rounded-full bg-white !text-neutral-900 px-3 py-1 text-[11px] font-semibold hover:brightness-95 md:px-4 md:py-1.5 md:text-xs dark:bg-orange dark:!text-white"
+              className="min-h-[36px] rounded-full bg-white !text-neutral-900 px-3.5 py-1.5 text-[11px] font-semibold hover:brightness-95 md:px-4 md:text-xs dark:bg-orange dark:!text-white"
             >
               Accept
             </button>

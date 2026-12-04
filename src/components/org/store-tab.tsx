@@ -129,7 +129,7 @@ export function StoreTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-lg font-bold text-foreground">
           <ShoppingBag className="h-5 w-5 text-primary" /> {title}
         </h3>

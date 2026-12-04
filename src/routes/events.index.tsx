@@ -1,5 +1,6 @@
 import { siteUrl } from "@/lib/utils";
 import { CalendarEventPreview, type CalendarPreviewState } from "@/components/shared/calendar-event-preview";
+import { loadEventSaved, setCachedEventSaved } from "@/lib/feed-batch";
 import { Button } from "@/components/ui/button";
 import { navigateExternal, openExternalWindow, closeExternalWindow } from "@/lib/external-nav";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -99,10 +100,9 @@ function BigEventCard({ e, onOpen }: { e: EventRow; onOpen: () => void }) {
   useEffect(() => {
     if (!me?.id) return;
     let cancelled = false;
-    (async () => {
-      const { data } = await supabase.from("event_saves").select("event_id").eq("event_id", e.id).eq("user_id", me.id).maybeSingle();
-      if (!cancelled && data) setSaved(true);
-    })();
+    void loadEventSaved(me.id, e.id).then((yes) => {
+      if (!cancelled) setSaved(yes);
+    });
     return () => { cancelled = true; };
   }, [me?.id, e.id]);
 
@@ -111,10 +111,11 @@ function BigEventCard({ e, onOpen }: { e: EventRow; onOpen: () => void }) {
     if (!me?.id) { toast.error("Sign in to save"); return; }
     const was = saved;
     setSaved(!was);
+    setCachedEventSaved(me.id, e.id, !was);
     const res = was
       ? await supabase.from("event_saves").delete().eq("event_id", e.id).eq("user_id", me.id)
       : await supabase.from("event_saves").insert({ event_id: e.id, user_id: me.id });
-    if (res.error) { setSaved(was); toast.error(res.error.message); }
+    if (res.error) { setSaved(was); setCachedEventSaved(me.id, e.id, was); toast.error(res.error.message); }
     else toast.success(was ? "Removed from saved" : "Saved");
   };
 
