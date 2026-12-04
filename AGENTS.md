@@ -39,3 +39,4 @@
 - Invite Friends delegates directly to `ReferralNetworkDialog` with shared `/invite?ref=` URL formatting and optional group context, so invite links, templates, history, and referral points use one system.
 - Business Public view resolves effective owner/admin/staff permissions through `src/lib/org-public-view.ts`, restricting the toggle to business owners and admins while stripping all management controls and visitor-hidden tabs during preview without exposing private org data.
 - Feed cards coalesce per-item likes, reposts, saves, and profile stacks through `src/lib/feed-batch.ts`, `useUserRole`/`useIsAdmin` and `useSiteContent` share module-level caches, and shared image components default to `loading="lazy"` so lists avoid N+1 query storms and eager offscreen downloads.
+- Artist Patron tabs reuse organization donation checkout and webhook-maintained subscription records; public readers get counts only, while owner/admin rosters stay protected.

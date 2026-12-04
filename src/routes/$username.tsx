@@ -18,6 +18,7 @@ import { sortPosts } from "@/lib/sort-posts";
 import { PROFILE_TAGS } from "@/lib/categories";
 import { FollowListDialog } from "@/components/follow-list-dialog";
 import { ShareButtons } from "@/components/shared/share-buttons";
+import { PageQrCodeButton } from "@/components/shared/page-qr-code";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { bannerLabelForArtist } from "@/lib/artist-tabs";
 import { BannerWatermark } from "@/components/shared/banner-watermark";
@@ -430,6 +431,10 @@ function PublicProfilePage() {
               excerpt: profile.bio || null,
               image: profile.avatar_url || null,
             }}
+          />
+          <PageQrCodeButton
+            path={`/${profile.username || profile.id}`}
+            pageName={profile.display_name || profile.username || "this profile"}
           />
           {!isSelf && (
             <button

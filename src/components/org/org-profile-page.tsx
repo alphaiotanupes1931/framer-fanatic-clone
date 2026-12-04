@@ -58,6 +58,7 @@ import { GalleryTab } from "@/components/org/gallery-tab";
 import { FashionAlbumsTab } from "@/components/org/fashion-albums-tab";
 import { ExhibitionsTab } from "@/components/org/exhibitions-tab";
 import { MusicTab } from "@/components/org/music-tab";
+import { PatronTab } from "@/components/org/patron-tab";
 import { OrgVideosTab } from "@/components/org/org-videos-tab";
 import { EpkTab } from "@/components/org/epk-tab";
 import { PodcastEpisodesTab } from "@/components/artist/podcast-episodes-tab";
@@ -76,6 +77,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Img, SmartFileLink, SmartVideo, SmartAvatarImage } from "@/components/shared/smart-img";
 import { ShareButtons } from "@/components/shared/share-buttons";
+import { PageQrCodeButton } from "@/components/shared/page-qr-code";
 import { timeAgo } from "@/lib/text-utils";
 import { STORED_URL_TTL, compressImage } from "@/lib/image-compress";
 import { resolveMediaUrl } from "@/components/smart-image";
@@ -95,6 +97,8 @@ type Org = {
   neighborhood: string | null; avatar_url: string | null; banner_url: string | null;
   hours: Record<string, { open: string; close: string } | null> | null;
   is_public?: boolean;
+  patron_monthly_cents: number | null;
+  patron_yearly_cents: number | null;
   bylaws?: string | null;
   rules?: string | null;
   mission?: string | null;
@@ -744,6 +748,7 @@ export function OrgProfile() {
               image: org.banner_url || org.avatar_url || null,
             }}
           />
+          <PageQrCodeButton path={orgPath(org.type, org.slug)} pageName={org.name} />
           {isOwner ? (
             <span
               className="inline-flex select-none items-center gap-1.5 rounded-full bg-orange-100 px-4 py-1.5 text-sm font-semibold text-orange-700"
@@ -931,6 +936,7 @@ export function OrgProfile() {
           )}
           {activeTab === "Artists" && <ArtistsTab orgId={org.id} canManage={canManage} />}
           {activeTab === "Support" && <SupportTab org={org} canManage={canManage} />}
+          {activeTab === "Patron" && <PatronTab org={org} canManage={canManage} isOwner={isOwner} />}
           {activeTab === "Menu" && (
             <div className="space-y-10">
               <section>
@@ -1093,7 +1099,7 @@ function AboutTab({ org, canManage, onChange, initialEdit, onEditClose }: { org:
 // switcher above is skipped here so it never renders twice.
 const SHARED_TABS = new Set([
   "About", "Posts", "Events", "Exhibitions", "Exhibition", "Opportunities", "Press",
-   "Updates", "Artists", "Support", "Menu", "Feed", "Services", "Calendar", "Members", "Followers",
+   "Updates", "Artists", "Support", "Patron", "Menu", "Feed", "Services", "Calendar", "Members", "Followers",
   "Leaderboard", "Invite", "Polls", "Voting", "Minutes", "Resources", "Documents", "By Laws", "Rules",
   "Gallery", "Announcements", "Promotions", "Jobs", "Stories", "Threads", "Reviews",
   "Board", "Comments", "Dues",

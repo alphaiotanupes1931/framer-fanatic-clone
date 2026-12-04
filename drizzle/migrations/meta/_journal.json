@@ -540,6 +540,13 @@
       "when": 1796084251415,
       "tag": "0076_retain_activation_identity_in_older_editors",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796400467550,
+      "tag": "0077_artist_patron_options_and_ledger",
+      "breakpoints": true
     }
   ]
 }

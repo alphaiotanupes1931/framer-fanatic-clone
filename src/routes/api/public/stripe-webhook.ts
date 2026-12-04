@@ -48,6 +48,46 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               : session.payment_intent?.id ?? null;
             const isDues = session.metadata?.kind === "dues";
             const isDonation = session.metadata?.kind === "donation";
+            const isPatron = session.metadata?.kind === "patron";
+            if (isPatron) {
+              const ownerId = session.metadata?.owner_id ?? null;
+              const patronId = session.metadata?.donor_id ?? null;
+              const orgId = session.metadata?.org_id ?? null;
+              const interval = session.metadata?.interval ?? null;
+              const amountCents = Number(session.metadata?.amount_cents ?? "0") || 0;
+              const subscriptionId = typeof session.subscription === "string"
+                ? session.subscription
+                : session.subscription?.id ?? null;
+              const customerId = typeof session.customer === "string"
+                ? session.customer
+                : session.customer?.id ?? null;
+              if (!ownerId || !patronId || !orgId || !subscriptionId || (interval !== "monthly" && interval !== "yearly") || amountCents < 100) {
+                throw new Error("Patron checkout is missing required subscription metadata");
+              }
+              const { error } = await supabaseAdmin.from("organization_patrons").upsert({
+                organization_id: orgId,
+                patron_id: patronId,
+                stripe_customer_id: customerId,
+                stripe_subscription_id: subscriptionId,
+                amount_cents: amountCents,
+                interval,
+                status: session.payment_status === "paid" ? "active" : "incomplete",
+                started_at: new Date(session.created * 1000).toISOString(),
+                canceled_at: null,
+                updated_at: new Date().toISOString(),
+              }, { onConflict: "organization_id,patron_id" });
+              if (error) throw error;
+              await supabaseAdmin.from("notifications").insert({
+                user_id: ownerId,
+                actor_id: patronId,
+                type: "patron_joined",
+                target_type: "organization",
+                target_id: orgId,
+                message: `You have a new ${interval} Patron.`,
+                metadata: { org_id: orgId, amount_cents: amountCents, interval },
+              });
+              return ack(`patron ${interval} subscription recorded`);
+            }
             if (isDonation) {
               const ownerId = session.metadata?.owner_id ?? null;
               const donorId = session.metadata?.donor_id ?? null;
@@ -326,22 +366,61 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               });
               return ack(res.handled ? `chargeback voided ${res.ticketIds.length} ticket(s)` : "no matching tickets");
             }
-          } else if (event.type === "invoice.paid") {
-            // Renewal of a recurring donation.
+          } else if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
+            const subscription = event.data.object as import("stripe").Stripe.Subscription;
+            if (subscription.metadata?.kind === "patron") {
+              const periodEnd = (subscription as unknown as {
+                current_period_end?: number;
+                items?: { data?: Array<{ current_period_end?: number }> };
+              }).current_period_end ?? subscription.items.data[0]?.current_period_end ?? null;
+              const status = event.type === "customer.subscription.deleted" || subscription.status === "canceled"
+                ? "canceled"
+                : subscription.status === "past_due" || subscription.status === "unpaid"
+                  ? "past_due"
+                  : subscription.status === "active" || subscription.status === "trialing"
+                    ? "active"
+                    : "incomplete";
+              const { error } = await supabaseAdmin
+                .from("organization_patrons")
+                .update({
+                  status,
+                  current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+                  canceled_at: status === "canceled" ? new Date().toISOString() : null,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("stripe_subscription_id", subscription.id);
+              if (error) throw error;
+              return ack(`patron subscription ${subscription.id} ${subscription.status}`);
+            }
+          } else if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
+            // Renewals and failed payments keep the Patron roster current.
             const invoice = event.data.object as import("stripe").Stripe.Invoice;
             const meta = (invoice as unknown as {
               subscription_details?: { metadata?: Record<string, string> | null };
             }).subscription_details?.metadata ?? null;
-            if (meta?.kind === "donation" && invoice.billing_reason === "subscription_cycle") {
+            if (meta?.kind === "patron" && meta.org_id && meta.donor_id) {
+              const { error } = await supabaseAdmin
+                .from("organization_patrons")
+                .update({
+                  status: event.type === "invoice.paid" ? "active" : "past_due",
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("organization_id", meta.org_id)
+                .eq("patron_id", meta.donor_id);
+              if (error) throw error;
+            }
+            if ((meta?.kind === "donation" || meta?.kind === "patron") && invoice.billing_reason === "subscription_cycle" && event.type === "invoice.paid") {
               const amount = (invoice.amount_paid ?? 0) / 100;
               if (meta.owner_id) {
                 await supabaseAdmin.from("notifications").insert({
                   user_id: meta.owner_id,
                   actor_id: meta.donor_id ?? null,
-                  type: "donation_received",
+                  type: meta.kind === "patron" ? "patron_renewed" : "donation_received",
                   target_type: "organization",
                   target_id: meta.org_id ?? null,
-                  message: `A recurring donation of $${amount.toFixed(2)} just renewed.`,
+                  message: meta.kind === "patron"
+                    ? `A Patron subscription renewed for $${amount.toFixed(2)}.`
+                    : `A recurring donation of $${amount.toFixed(2)} just renewed.`,
                   metadata: { org_id: meta.org_id, amount_cents: invoice.amount_paid ?? 0 },
                 });
               }

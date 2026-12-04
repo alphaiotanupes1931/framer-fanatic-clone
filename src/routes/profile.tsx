@@ -43,6 +43,7 @@ import { STORED_URL_TTL, compressAvatar, compressImage } from "@/lib/image-compr
 import { ImageCropDialog } from "@/components/image-crop-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { OrgLink } from "@/components/org/org-link";
+import { PageQrCodeButton } from "@/components/shared/page-qr-code";
 
 export const Route = createFileRoute("/profile")({
   component: ProfilePage,
@@ -442,11 +443,19 @@ function ProfilePage() {
             </div>
             {publicPreview ? (
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <PageQrCodeButton
+                  path={`/${profile?.username || profile?.id || ""}`}
+                  pageName={profile?.display_name || profile?.username || "this profile"}
+                />
                 <span className="rounded-full bg-[#d4580a] px-4 py-2 text-xs font-semibold text-white">Follow</span>
                 <span className="rounded-full bg-secondary px-4 py-2 text-xs font-semibold">Message</span>
               </div>
             ) : (
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <PageQrCodeButton
+                path={`/${profile?.username || profile?.id || ""}`}
+                pageName={profile?.display_name || profile?.username || "this profile"}
+              />
               <Link to="/create-story" aria-label="Write a story" className="rounded-full bg-[#d4580a]/10 p-2 text-[#d4580a] hover:bg-[#d4580a]/20 sm:p-2.5"><BookOpen className="h-4 w-4" /></Link>
               <Link to="/create-post" aria-label="Create post" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#d4580a]/10 text-lg font-semibold leading-none text-[#d4580a] hover:bg-[#d4580a]/20 sm:h-9 sm:w-9">+</Link>
               <Link to="/edit-profile" aria-label="Edit profile" className="rounded-full bg-secondary p-2 hover:bg-secondary sm:p-2.5"><Pencil className="h-4 w-4" /></Link>

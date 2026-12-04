@@ -12,7 +12,7 @@ export type ArtistTabKey =
   | "studio" | "series" | "gallery"
   | "fashion_line" | "lookbook" | "drops" | "collabs" | "saved" | "tickets"
   | "videos" | "shop" | "reviews"
-  | "filmography" | "reel" | "watch" | "screenings" | "awards" | "support"
+  | "filmography" | "reel" | "watch" | "screenings" | "awards" | "support" | "patron"
   | "materials" | "installations" | "commissions" | "press"
   | "repertoire" | "writing" | "appearances" | "newsletter" | "books"
   | "exhibitions" | "mixes" | "tracks";
@@ -176,24 +176,37 @@ function norm(s?: string | null) {
   return (s ?? "").toLowerCase().trim();
 }
 
+const PATRON: ArtistTab = { key: "patron", label: "Patron", Icon: UserPlus2 };
+
+function withPatron(tabs: ArtistTab[]): ArtistTab[] {
+  const withoutDuplicateSupport = tabs.filter((tab) => tab.key !== "support" && tab.key !== "patron");
+  const inviteIndex = withoutDuplicateSupport.findIndex((tab) => tab.key === "invite");
+  const insertAt = inviteIndex < 0 ? withoutDuplicateSupport.length : inviteIndex;
+  return [
+    ...withoutDuplicateSupport.slice(0, insertAt),
+    PATRON,
+    ...withoutDuplicateSupport.slice(insertAt),
+  ];
+}
+
 export function tabsForArtist(category?: string | null, role?: string | null): ArtistTab[] {
   const c = norm(category);
   const r = norm(role);
   const hay = `${c} ${r}`;
-  if (/podcast/.test(hay)) return PODCAST;
-  if (/videograph|filmmak|film\b|\bvideo\b/.test(hay)) return VIDEO;
-  if (/\bdj\b/.test(hay)) return DJ;
-  if (/music|musician|producer/.test(hay)) return MUSIC;
-  if (/fashion/.test(hay)) return FASHION;
-  if (/literary|poet|writer/.test(hay)) return LITERARY;
-  if (/performance|dancer/.test(hay)) return PERFORMANCE;
-  if (/mixed media/.test(hay)) return MIXED;
-  if (/photograph/.test(hay)) return PHOTO;
+  if (/podcast/.test(hay)) return withPatron(PODCAST);
+  if (/videograph|filmmak|film\b|\bvideo\b/.test(hay)) return withPatron(VIDEO);
+  if (/\bdj\b/.test(hay)) return withPatron(DJ);
+  if (/music|musician|producer/.test(hay)) return withPatron(MUSIC);
+  if (/fashion/.test(hay)) return withPatron(FASHION);
+  if (/literary|poet|writer/.test(hay)) return withPatron(LITERARY);
+  if (/performance|dancer/.test(hay)) return withPatron(PERFORMANCE);
+  if (/mixed media/.test(hay)) return withPatron(MIXED);
+  if (/photograph/.test(hay)) return withPatron(PHOTO);
   if (/visual art|muralist|artist|painter|sculpt|illustrat|designer|creative/.test(hay))
-    return STUDIO;
+    return withPatron(STUDIO);
   // Any artist role falls back to the full studio tab set.
-  if (/artist/.test(hay)) return STUDIO;
-  return DEFAULT_TABS;
+  if (/artist/.test(hay)) return withPatron(STUDIO);
+  return withPatron(DEFAULT_TABS);
 }
 
 export function isArtistProfile(category?: string | null, role?: string | null): boolean {

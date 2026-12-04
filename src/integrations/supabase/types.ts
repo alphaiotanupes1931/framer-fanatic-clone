@@ -1713,6 +1713,77 @@ export type Database = {
           },
         ]
       }
+      organization_patrons: {
+        Row: {
+          amount_cents: number
+          canceled_at: string | null
+          created_at: string
+          current_period_end: string | null
+          id: string
+          interval: string
+          organization_id: string
+          patron_id: string
+          started_at: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          interval: string
+          organization_id: string
+          patron_id: string
+          started_at?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          interval?: string
+          organization_id?: string
+          patron_id?: string
+          started_at?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_patrons_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_patrons_patron_id_fkey"
+            columns: ["patron_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_patrons_patron_id_fkey"
+            columns: ["patron_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_poll_options: {
         Row: {
           created_at: string
@@ -2465,6 +2536,8 @@ export type Database = {
           name: string
           neighborhood: string | null
           owner_id: string
+          patron_monthly_cents: number | null
+          patron_yearly_cents: number | null
           phone: string | null
           pinned: boolean
           pinned_at: string | null
@@ -2499,6 +2572,8 @@ export type Database = {
           name: string
           neighborhood?: string | null
           owner_id: string
+          patron_monthly_cents?: number | null
+          patron_yearly_cents?: number | null
           phone?: string | null
           pinned?: boolean
           pinned_at?: string | null
@@ -2532,6 +2607,8 @@ export type Database = {
           name?: string
           neighborhood?: string | null
           owner_id?: string
+          patron_monthly_cents?: number | null
+          patron_yearly_cents?: number | null
           phone?: string | null
           pinned?: boolean
           pinned_at?: string | null
@@ -4236,6 +4313,7 @@ export type Database = {
           org_id: string
         }[]
       }
+      public_patron_count: { Args: { _org_id: string }; Returns: number }
       public_profile_by_username: {
         Args: { _username: string }
         Returns: {

@@ -171,6 +171,7 @@ export function MusicTab({
     setBusy(true);
     try {
       let n = tracks.filter((t) => t.release_id === releaseId).length + 1;
+      const releaseCover = releases.find((release) => release.id === releaseId)?.cover_url ?? null;
       const rows = [];
       for (const f of list) {
         const url = await uploadMediaFile(f, orgId, "audio");
@@ -179,6 +180,7 @@ export function MusicTab({
           release_id: releaseId,
           title: f.name.replace(/\.[a-z0-9]+$/i, ""),
           audio_url: url,
+          cover_url: releaseCover,
           duration_seconds: await readDuration(f),
           track_number: n++,
         });
@@ -267,7 +269,9 @@ export function MusicTab({
             <ImageUpload
               value={form.cover_url}
               onChange={(url) => setForm((f) => ({ ...f, cover_url: url }))}
-              label="Cover art"
+              label="Cover art (optional)"
+              bucket="podcast-media"
+              aspect={1}
             />
             <div className="space-y-3">
               <input
@@ -383,7 +387,7 @@ export function MusicTab({
                       <div className="mt-4 space-y-3">
                         {list.length === 0 && <p className="text-sm text-muted-foreground">No tracks on this release yet.</p>}
                         {list.map((t) => (
-                          <TrackRow key={t.id} track={t} canManage={canManage} onDelete={() => removeTrack(t.id)} onEdit={() => startEditTrack(t)} />
+                          <TrackRow key={t.id} track={t} coverUrl={t.cover_url ?? r.cover_url} canManage={canManage} onDelete={() => removeTrack(t.id)} onEdit={() => startEditTrack(t)} />
                         ))}
                         {canManage && (
                           <button
@@ -442,12 +446,17 @@ export function MusicTab({
   );
 }
 
-function TrackRow({ track, canManage, onDelete, onEdit }: { track: Track; canManage: boolean; onDelete: () => void; onEdit?: () => void }) {
+function TrackRow({ track, coverUrl, canManage, onDelete, onEdit }: { track: Track; coverUrl?: string | null; canManage: boolean; onDelete: () => void; onEdit?: () => void }) {
   const player = usePlayer();
   const active = player.id === track.id && player.status === "playing";
   return (
     <div className={`rounded-xl border p-3 ${active ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
       <div className="flex items-center gap-3">
+        <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
+          {coverUrl
+            ? <Img src={coverUrl} alt={`${track.title} cover art`} className="h-full w-full object-cover" />
+            : <Music2 className="h-4 w-4 text-muted-foreground" />}
+        </div>
         <PlayButton id={track.id} src={track.audio_url} size="sm" />
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{track.title}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{formatDuration(track.duration_seconds)}</span>

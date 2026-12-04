@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { orgPath } from "@/lib/org-paths";
+import { patronAmountForInterval } from "@/lib/patron";
 
 /** Create (or reuse) a Stripe Express connected account for the signed-in artist. */
 export const ensureConnectAccount = createServerFn({ method: "POST" })
@@ -383,7 +385,7 @@ export const getOrgPaymentStatus = createServerFn({ method: "GET" })
     };
   });
 
-/** Create a Stripe Checkout Session for a one-time donation to an organization. */
+/** Create a Stripe Checkout Session for a donation or recurring Patron subscription. */
 export const createOrgDonationCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
@@ -393,6 +395,7 @@ export const createOrgDonationCheckout = createServerFn({ method: "POST" })
       returnOrigin: z.string().url(),
       note: z.string().max(280).optional(),
       interval: z.enum(["once", "monthly", "yearly"]).default("once"),
+      patron: z.boolean().default(false),
     }).parse(d),
   )
   .handler(async ({ context, data }) => {
@@ -403,7 +406,7 @@ export const createOrgDonationCheckout = createServerFn({ method: "POST" })
 
     const { data: org } = await supabase
       .from("organizations")
-      .select("id, owner_id, name, slug")
+      .select("id, owner_id, name, slug, type, patron_monthly_cents, patron_yearly_cents")
       .eq("id", data.orgId)
       .maybeSingle();
     if (!org) throw new Error("Organization not found");
@@ -413,20 +416,28 @@ export const createOrgDonationCheckout = createServerFn({ method: "POST" })
       throw new Error("This organization has not yet set up a payment method.");
     }
 
-    const breakdown = priceBreakdown(data.amountCents);
+    const amountCents = data.patron
+      ? patronAmountForInterval(org, data.interval)
+      : data.amountCents;
+    const breakdown = priceBreakdown(amountCents);
 
     const recurring = data.interval !== "once";
     const metadata = {
-      kind: "donation",
+      kind: data.patron ? "patron" : "donation",
       org_id: org.id,
       donor_id: userId,
       owner_id: org.owner_id,
-      amount_cents: String(data.amountCents),
+      amount_cents: String(amountCents),
       interval: data.interval,
     };
-    const productName = recurring
-      ? `${data.interval === "yearly" ? "Yearly" : "Monthly"} support for ${org.name}`
-      : `Donation to ${org.name}`;
+    const productName = data.patron
+      ? `${data.interval === "yearly" ? "Yearly" : "Monthly"} Patron support for ${org.name}`
+      : recurring
+        ? `${data.interval === "yearly" ? "Yearly" : "Monthly"} support for ${org.name}`
+        : `Donation to ${org.name}`;
+    const successPath = data.patron
+      ? `${orgPath(org.type, org.slug)}?tab=Patron&patron=success`
+      : `/o/${org.slug}?donation=success`;
     // Application fee is a share of the total so it holds on every renewal.
     const feePercent = Math.min(
       50,
@@ -435,8 +446,10 @@ export const createOrgDonationCheckout = createServerFn({ method: "POST" })
 
     const session = await stripe.checkout.sessions.create({
       mode: recurring ? "subscription" : "payment",
-      success_url: `${data.returnOrigin}/o/${org.slug}?donation=success`,
-      cancel_url: `${data.returnOrigin}/o/${org.slug}/donate?cancelled=1`,
+      success_url: `${data.returnOrigin}${successPath}`,
+      cancel_url: data.patron
+        ? `${data.returnOrigin}${orgPath(org.type, org.slug)}?tab=Patron`
+        : `${data.returnOrigin}/o/${org.slug}/donate?cancelled=1`,
       customer_email: (context.claims as { email?: string } | null)?.email,
       branding_settings: CHECKOUT_BRANDING,
       line_items: recurring
