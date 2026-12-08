@@ -17,20 +17,24 @@ import { CalendarDays, Clock, MapPin, ChevronRight, Plus, Pencil, Trash2, Globe,
 
 function ProgramDetails({ eventId, program, onClose }: { eventId: string; program: EventProgram; onClose: () => void }) {
   const website = programWebsite(program.website);
+  const hasSchedule = !!(program.date || program.startTime || program.venue);
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-lg">
-      <DialogHeader><DialogTitle className="text-xl">{program.title}</DialogTitle><DialogDescription>{program.type || "Activation details"}</DialogDescription></DialogHeader>
-      {program.image && <div className="aspect-video overflow-hidden rounded-xl bg-muted"><EventImage src={program.image} alt={program.title} className="h-full w-full object-cover" /></div>}
-      <div className="space-y-2 text-sm text-muted-foreground">
-        {program.date && <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" />{new Date(`${program.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>}
-        {program.startTime && <p className="flex items-center gap-2"><Clock className="h-4 w-4 shrink-0" />{clockLabel(program.startTime)}{program.endTime && ` to ${clockLabel(program.endTime)}`}</p>}
-        {program.venue && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{program.venue}</p>}
-      </div>
-      {program.description && <div className="space-y-2"><h3 className="text-sm font-semibold">About this activation</h3><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{program.description}</p></div>}
-      {website && <a href={website} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-orange underline">Visit website</a>}
+    <DialogContent className="max-h-[90dvh] gap-5 overflow-y-auto rounded-2xl p-4 sm:max-w-lg sm:p-6">
+      <DialogHeader className="pr-7 text-left">
+        <DialogTitle className="break-words text-xl leading-tight sm:text-2xl">{program.title}</DialogTitle>
+        <DialogDescription className="text-left">{program.type || "Activation details"}</DialogDescription>
+      </DialogHeader>
+      {program.image && <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-border bg-muted"><EventImage src={program.image} alt={`${program.title} cover`} className="h-full w-full object-cover" loading="eager" /></div>}
+      {hasSchedule && <div className="grid gap-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+        {program.date && <p className="flex items-start gap-3"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-orange" /><span className="min-w-0 break-words font-medium">{new Date(`${program.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</span></p>}
+        {program.startTime && <p className="flex items-start gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-orange" /><span className="min-w-0 break-words font-medium">{clockLabel(program.startTime)}{program.endTime && ` to ${clockLabel(program.endTime)}`}</span></p>}
+        {program.venue && <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange" /><span className="min-w-0 break-words font-medium">{program.venue}</span></p>}
+      </div>}
+      {program.description && <div className="space-y-2 border-t border-border pt-4"><h3 className="text-sm font-semibold text-foreground">About this activation</h3><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{program.description}</p></div>}
+      {website && <a href={website} target="_blank" rel="noopener noreferrer" className="w-fit break-all text-sm font-semibold text-orange underline underline-offset-4">Visit website</a>}
       <FestivalParticipants value={program.participants} />
       <ActivationRsvp eventId={eventId} activationId={program.id} title={program.title} />
-      <Button variant="outline" className="rounded-full" onClick={onClose}>Close activation</Button>
+      <Button variant="outline" className="w-full rounded-full sm:w-auto" onClick={onClose}>Close activation</Button>
     </DialogContent>
   </Dialog>;
 }

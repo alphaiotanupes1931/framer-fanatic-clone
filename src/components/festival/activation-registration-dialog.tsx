@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { EventImage } from "@/components/event-image";
 import { ExpandableText } from "@/components/shared/expandable-text";
 import { FestivalArtistLinks } from "@/components/festival/artist-field";
-import { Ticket, Users, Check } from "lucide-react";
+import { Ticket, Users, Check, CalendarDays, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { formatTimeText } from "@/lib/date-time-picker";
 
@@ -79,11 +79,16 @@ export function ActivationRegistrationDialog({ item, me, onClose }: { item: Acti
     } catch (error) { toast.error((error as { message?: string })?.message || "Could not cancel RSVP."); }
     finally { setBusy(false); }
   };
+  const when = formatTimeText(item.when || [item.date, item.time].filter(Boolean).join(" · "));
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent hideClose className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-lg">
-      <DialogHeader><DialogTitle>{item.name}</DialogTitle><DialogDescription>{[formatTimeText(item.when || [item.date, item.time].filter(Boolean).join(" · ")), item.venue].filter(Boolean).join(" · ") || "Festival activation"}</DialogDescription></DialogHeader>
-      {item.image && <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted"><EventImage src={item.image} alt={item.name} className="h-full w-full object-cover" /></div>}
-      {item.description && <ExpandableText text={item.description} className="text-sm text-muted-foreground" />}
+    <DialogContent hideClose className="max-h-[85dvh] w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-2xl p-4 sm:max-w-lg sm:p-6">
+      <DialogHeader className="text-left"><DialogTitle className="break-words text-xl leading-tight sm:text-2xl">{item.name}</DialogTitle><DialogDescription className="text-left">Festival activation</DialogDescription></DialogHeader>
+      {item.image && <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-border bg-muted"><EventImage src={item.image} alt={`${item.name} cover`} className="h-full w-full object-cover" loading="eager" /></div>}
+      {(when || item.venue) && <div className="grid gap-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+        {when && <p className="flex items-start gap-3"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-orange" /><span className="min-w-0 break-words font-medium">{when}</span></p>}
+        {item.venue && <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange" /><span className="min-w-0 break-words font-medium">{item.venue}</span></p>}
+      </div>}
+      {item.description && <div className="border-t border-border pt-4"><ExpandableText text={item.description} className="text-sm leading-relaxed text-muted-foreground" /></div>}
       <EventPrograms eventId={item.registration_id} />
       <FestivalArtistLinks value={item.artists ?? ""} className="text-foreground" />
       {registration.isPending ? <p role="status">Loading registration...</p> : registration.isError ? <div className="space-y-3"><p role="alert">Could not load registration.</p><Button variant="outline" onClick={() => void registration.refetch()}>Try again</Button></div> : data && <>
