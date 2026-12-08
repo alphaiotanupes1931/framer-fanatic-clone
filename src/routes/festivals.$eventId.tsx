@@ -1087,7 +1087,7 @@ function FestivalDetailPage() {
             ) : (
               <div className="absolute inset-0 bg-primary/10" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/45 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-foreground/75 via-foreground/10 via-[22%] to-transparent to-[52%]" />
             <div className="relative flex min-h-[460px] min-w-0 flex-col justify-end gap-6 px-5 pb-6 pt-20 sm:min-h-[500px] sm:px-8 sm:pb-8 sm:pt-24">
               <div className="min-w-0 max-w-3xl space-y-4 text-background">
                 <div className="flex flex-wrap items-center gap-2">
