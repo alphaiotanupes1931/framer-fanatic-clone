@@ -17,7 +17,7 @@ export function eventPrograms(value: unknown): EventProgram[] {
 }
 
 export function programError(program: EventProgram): string | null {
-  if (!program.title.trim()) return "Enter a program title.";
+  if (!program.title.trim()) return "Enter an activation title.";
   if (program.startTime && program.endTime && program.endTime <= program.startTime) return "End time must be after the start time.";
   if (program.website && !programWebsite(program.website)) return "Enter a valid http or https website.";
   return null;

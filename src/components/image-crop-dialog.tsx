@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { decodeImage } from "@/lib/image-compress";
+import { PHOTO_CROP_TEMPLATES, cropOutputSize } from "@/lib/photo-crop";
 import { toast } from "sonner";
 
 type Props = {
@@ -19,6 +20,8 @@ type Props = {
   circleGuide?: boolean;
   /** Extra controls rendered under the zoom slider, e.g. aspect ratio chips. */
   extraControls?: React.ReactNode;
+  /** Offer visual templates first, with optional manual adjustments. */
+  templates?: boolean;
 };
 
 const FRAME = 288;
@@ -33,15 +36,20 @@ export function ImageCropDialog({
   onCropped,
   circleGuide,
   extraControls,
+  templates = false,
 }: Props) {
   const [img, setImg] = useState<HTMLImageElement | ImageBitmap | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [loading, setLoading] = useState(false);
+  const [selectedAspect, setSelectedAspect] = useState(aspect);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>(PHOTO_CROP_TEMPLATES.find((template) => template.aspect === aspect)?.label ?? "");
+  const [manual, setManual] = useState(false);
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
 
-  const frameW = FRAME;
-  const frameH = Math.round(FRAME / aspect);
+  const cropAspect = templates ? selectedAspect : aspect;
+  const frameW = templates ? Math.min(FRAME, Math.round(320 * cropAspect)) : FRAME;
+  const frameH = Math.round(frameW / cropAspect);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +58,9 @@ export function ImageCropDialog({
     setImg(null);
     setZoom(1);
     setOffset({ x: 0, y: 0 });
+    setSelectedAspect(aspect);
+    setSelectedTemplate(PHOTO_CROP_TEMPLATES.find((template) => template.aspect === aspect)?.label ?? "");
+    setManual(false);
     decodeImage(file)
       .then((decoded) => {
         if (!cancelled) setImg(decoded);
@@ -63,7 +74,7 @@ export function ImageCropDialog({
     return () => {
       cancelled = true;
     };
-  }, [file, open, onOpenChange]);
+  }, [file, open, onOpenChange, aspect]);
 
   const natural = img
     ? {
@@ -91,6 +102,7 @@ export function ImageCropDialog({
   }, [clamp]);
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (templates && !manual) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y };
   };
@@ -105,8 +117,7 @@ export function ImageCropDialog({
 
   const apply = async () => {
     if (!img || !natural || !file) return;
-    const outW = aspect >= 1 ? maxEdge : Math.round(maxEdge * aspect);
-    const outH = aspect >= 1 ? Math.round(maxEdge / aspect) : maxEdge;
+    const { width: outW, height: outH } = cropOutputSize(cropAspect, maxEdge);
     const canvas = document.createElement("canvas");
     canvas.width = outW;
     canvas.height = outH;
@@ -133,11 +144,33 @@ export function ImageCropDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col items-center gap-4">
+          {templates && <div className="w-full space-y-2">
+            <p className="text-sm font-semibold">Choose a photo template</p>
+            <p className="text-xs text-muted-foreground">Select a preview, then use your photo. No dragging needed.</p>
+            <div className="grid grid-cols-3 gap-2">
+              {[...PHOTO_CROP_TEMPLATES, { label: "Full photo", aspect: natural ? natural.w / natural.h : aspect, ratio: "Original" }].map((template) => (
+                <button type="button" key={template.label} aria-label={`${template.label} template`} aria-pressed={selectedTemplate === template.label} disabled={!img} onClick={() => { setSelectedTemplate(template.label); setSelectedAspect(template.aspect); setZoom(1); setOffset({ x: 0, y: 0 }); }} className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border p-2 text-xs ${selectedTemplate === template.label ? "border-orange ring-1 ring-orange text-orange" : "border-border text-muted-foreground"}`}>
+                  <span className="flex h-16 w-full items-center justify-center overflow-hidden rounded-md bg-muted">
+                    <canvas role="img" aria-label={`${template.label} crop preview`} style={{ width: Math.min(72, 56 * template.aspect), height: Math.min(56, 72 / template.aspect) }} ref={(el) => {
+                      if (!el || !img || !natural) return;
+                      el.width = Math.round(Math.min(144, 112 * template.aspect));
+                      el.height = Math.round(el.width / template.aspect);
+                      const ctx = el.getContext("2d");
+                      if (!ctx) return;
+                      const scale = Math.max(el.width / natural.w, el.height / natural.h);
+                      ctx.drawImage(img as CanvasImageSource, (el.width - natural.w * scale) / 2, (el.height - natural.h * scale) / 2, natural.w * scale, natural.h * scale);
+                    }} />
+                  </span>
+                  <span className="font-semibold">{template.label}</span><span className="text-[10px]">{template.ratio}</span>
+                </button>
+              ))}
+            </div>
+          </div>}
           <div
             className="relative touch-none overflow-hidden rounded-lg bg-muted"
             style={{ width: frameW, height: frameH, maxWidth: "100%" }}
@@ -165,17 +198,20 @@ export function ImageCropDialog({
                     drawH,
                   );
                 }}
-                className="cursor-grab active:cursor-grabbing"
+                role="img"
+                aria-label="Selected photo crop"
+                className={!templates || manual ? "cursor-grab active:cursor-grabbing" : ""}
               />
             )}
-            {(circleGuide ?? aspect === 1) && <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/80" />}
+            {(circleGuide ?? cropAspect === 1) && <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/80" />}
           </div>
-          <div className="flex w-full items-center gap-3">
+          {templates && <Button type="button" variant="outline" size="sm" aria-expanded={manual} onClick={() => setManual((value) => !value)}>{manual ? "Hide adjustments" : "Adjust manually (optional)"}</Button>}
+          {(!templates || manual) && <div className="flex w-full items-center gap-3">
             <span className="text-xs text-muted-foreground">Zoom</span>
-            <Slider value={[zoom]} min={1} max={4} step={0.01} onValueChange={(v) => setZoom(v[0])} className="flex-1" />
-          </div>
+            <Slider aria-label="Photo zoom" value={[zoom]} min={1} max={4} step={0.01} onValueChange={(v) => setZoom(v[0] ?? 1)} className="flex-1" />
+          </div>}
           {extraControls}
-          <p className="text-center text-xs text-muted-foreground">Drag the photo to reposition it.</p>
+          {(!templates || manual) && <p className="text-center text-xs text-muted-foreground">Drag the photo to reposition it.</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -94,7 +94,7 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
       if (typeof e.parent_festival_id === "string" && (e.festival_activation_section === "performers" || e.festival_activation_section === "experiences" || e.festival_activation_section === "schedule")) {
         const section = e.festival_activation_section;
         const { data: details, error: detailsError } = await supabase.from("festival_details").select("performers,experiences,schedule").eq("event_id", e.parent_festival_id).single();
-        if (detailsError) { toast.error("Could not load festival programs. Please try again."); return; }
+        if (detailsError) { toast.error("Could not load festival activations. Please try again."); return; }
         activationRef.current = { parentId: e.parent_festival_id, section };
         programs = activationPrograms(details, eventId, section);
       }
@@ -236,7 +236,7 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
         const { data: details, error: readError } = await supabase.from("festival_details").select("performers,experiences,schedule").eq("event_id", activation.parentId).single();
         if (readError) throw readError;
         const items = details[activation.section];
-        if (!Array.isArray(items) || !items.some((item) => item && typeof item === "object" && !Array.isArray(item) && item["registration_id"] === eventId)) throw new Error("The festival event could not be found. Your programs have not been saved.");
+        if (!Array.isArray(items) || !items.some((item) => item && typeof item === "object" && !Array.isArray(item) && item["registration_id"] === eventId)) throw new Error("The festival event could not be found. Your activations have not been saved.");
         const next = items.map((item) => item && typeof item === "object" && !Array.isArray(item) && item["registration_id"] === eventId ? { ...item, programs: JSON.stringify(form.programs) } : item);
         const { error: saveError } = await supabase.from("festival_details").update(activation.section === "performers" ? { performers: next } : activation.section === "experiences" ? { experiences: next } : { schedule: next }).eq("event_id", activation.parentId).select("event_id").single();
         if (saveError) throw saveError;

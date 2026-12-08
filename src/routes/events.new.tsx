@@ -29,7 +29,7 @@ function localNowValue(offsetMinutes = 0) {
 
 export const Route = createFileRoute("/events/new")({
   component: NewEventPage,
-  head: () => ({ meta: [{ title: "Create Event - Planet Baltimore" }, { name: "description", content: "Create a Baltimore event with programs, photos and registration." }, { property: "og:title", content: "Create Event - Planet Baltimore" }, { property: "og:description", content: "Create a Baltimore event with programs, photos and registration." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Create Event - Planet Baltimore" }, { name: "description", content: "Create a Baltimore event with activations, photos and registration." }, { property: "og:title", content: "Create Event - Planet Baltimore" }, { property: "og:description", content: "Create a Baltimore event with activations, photos and registration." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   validateSearch: (s: Record<string, unknown>): { org?: string; kind?: "exhibition"; draft?: string } => ({
     ...(typeof s.org === "string" ? { org: s.org } : {}),
     ...(s.kind === "exhibition" ? { kind: "exhibition" as const } : {}),
@@ -824,6 +824,7 @@ function NewEventPage() {
         </div>
       )}
       <ImageCropDialog
+        templates
         file={currentCrop}
         aspect={cropTarget === "flyer" ? 16 / 9 : 1}
         maxEdge={1600}

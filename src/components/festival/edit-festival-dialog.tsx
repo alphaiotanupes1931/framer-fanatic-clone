@@ -66,7 +66,7 @@ const PROGRAM_FIELDS: FieldSpec[] = [
   { key: "description", label: "Bio / description", type: "textarea" },
   { key: "website", label: "Website", type: "url", placeholder: "https://yourwebsite.com" },
   { key: "price", label: "Admission label", placeholder: "Free, RSVP or $25" },
-  { key: "programs", label: "Program", type: "programs" },
+  { key: "programs", label: "Activation", type: "programs" },
   { key: "artists", label: "Add participant", type: "artists" },
 ];
 
@@ -79,7 +79,7 @@ const SCHEDULE_FIELDS: FieldSpec[] = [
   { key: "website", label: "Website", type: "url", placeholder: "https://yourwebsite.com" },
   { key: "type", label: "Type" },
   { key: "price", label: "Admission label" },
-  { key: "programs", label: "Program", type: "programs" },
+  { key: "programs", label: "Activation", type: "programs" },
   { key: "artists", label: "Add participant", type: "artists" },
   { key: "description", label: "Description", type: "textarea" },
 ];

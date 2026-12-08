@@ -76,3 +76,5 @@
 - [x] Add shared calendar and time dropdown controls with existing value formats preserved.
 - [x] Replace all date/time entry controls, including festival schedules and hours, ticket sales, business hours, releases, press kits, opportunities, voting and admin date filters.
 - [x] Ten preview checks passed for event dates, festival ranges and hours, nested schedule/program dialogs, ticket sales, business-hour saving, releases, press kits, opportunity deadlines and voting. Thirty related format/registration tests pass, including in a second timezone. Checks used temporary private content and a test account, not the owner. Admin-only screens were not opened because their separate sign-in was unavailable.
+
+- [x] Rename event Program wording to Activation and simplify event/festival photo cropping with selectable visual templates. Desktop/mobile checks passed with simulated uploads and saved festival entries. Crop exports and existing event rules passed; no real events or uploaded files changed.

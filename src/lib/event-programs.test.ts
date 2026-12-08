@@ -6,7 +6,7 @@ describe("event programs", () => {
     const list = Array.from({ length: 75 }, (_, i) => ({ ...program, id: String(i), title: `Program ${i}` }));
     expect(eventPrograms(JSON.stringify(list))).toEqual(list);
   });
-  it("requires a program title", () => { expect(programError({ ...program, title: " " })).toBe("Enter a program title."); expect(programError(program)).toBeNull(); });
+  it("requires a program title", () => { expect(programError({ ...program, title: " " })).toBe("Enter an activation title."); expect(programError(program)).toBeNull(); });
   it("requires an end time after the start when both are supplied", () => { expect(programError({ ...program, endTime: "09:00" })).toBe("End time must be after the start time."); expect(programError({ ...program, endTime: "" })).toBeNull(); });
   it("reads only the registration-linked festival item, not a same-named sibling", () => {
     const details = { schedule: [{ registration_id: "one", name: "Same", programs: JSON.stringify([program]) }, { registration_id: "two", name: "Same", programs: JSON.stringify([{ ...program, title: "Other" }]) }] };
