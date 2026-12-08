@@ -359,12 +359,9 @@ function PublicProfilePage() {
       <div className="overflow-hidden rounded-2xl border border-border bg-card sm:rounded-3xl">
       <div
         className="relative aspect-[3/1] overflow-hidden bg-neutral-200"
-        style={
-          bannerSrc
-            ? { backgroundImage: `url(${bannerSrc})`, backgroundSize: "cover", backgroundPosition: "center" }
-            : { backgroundColor: "#e7e5e0" }
-        }
+        style={bannerSrc ? undefined : { backgroundColor: "#e7e5e0" }}
       >
+        {bannerSrc && <img src={bannerSrc} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
         {!profile.banner_url && <BannerWatermark />}
         {categoryLabel && (
           <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-black/70 px-3 py-1 text-[10px] font-semibold text-white backdrop-blur sm:text-xs">
