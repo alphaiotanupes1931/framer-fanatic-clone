@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppLayout, useCurrentProfile } from "@/components/app-layout";
@@ -582,13 +583,13 @@ function NewEventPage() {
                   className={`px-4 py-1.5 rounded-md text-sm font-medium ${startMode === "now" ? "bg-neutral-700 text-white" : "bg-neutral-100 text-neutral-600"}`}>Immediately</button>
               </div>
               {startMode === "set" && (
-                <input type="datetime-local" min={localNowValue()} className={inputCls} value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} />
+                <DateTimePicker label="Start Date & Time" kind="datetime" value={form.starts_at} onChange={(value) => set("starts_at", value)} min={localNowValue()} />
               )}
             </Field>
 
             <Field label="End Date & Time" optional>
               <div className="h-[34px] mb-2" />
-              <input type="datetime-local" min={form.starts_at || localNowValue()} className={inputCls} value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} />
+              <DateTimePicker label="End Date & Time" kind="datetime" value={form.ends_at} onChange={(value) => set("ends_at", value)} min={form.starts_at || localNowValue()} />
             </Field>
           </div>
 

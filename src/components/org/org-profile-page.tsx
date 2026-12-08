@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { BUSINESS_OFFERS, BUSINESS_SUBTYPES, BUSINESS_SUBTYPE_DESCRIPTIONS } from "@/lib/categories";
 import { businessOfferTabs } from "@/lib/business-offers";
 import { chooseFollowMode } from "@/components/shared/follow-mode-dialog";
@@ -1322,9 +1323,9 @@ function AboutTabImpl({ org, canManage, onChange, initialEdit, onEditClose }: { 
                     </label>
                     {h && (
                       <>
-                        <input type="time" value={h.open} onChange={(e) => setHours({...hours, [d]: { ...h, open: e.target.value }})} className="rounded border border-border px-2 py-1 text-xs" />
+                        <DateTimePicker label={`${dayLabels[d]} opening time`} kind="time" value={h.open} onChange={(value) => setHours({...hours, [d]: { ...h, open: value }})}  />
                         <span className="text-xs">–</span>
-                        <input type="time" value={h.close} onChange={(e) => setHours({...hours, [d]: { ...h, close: e.target.value }})} className="rounded border border-border px-2 py-1 text-xs" />
+                        <DateTimePicker label={`${dayLabels[d]} closing time`} kind="time" value={h.close} onChange={(value) => setHours({...hours, [d]: { ...h, close: value }})}  />
                       </>
                     )}
                   </div>

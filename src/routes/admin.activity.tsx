@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/admin/activity")({
   component: ActivityFeedPage,
   head: () => ({
     meta: [
-      { title: "Activity Feed | Planet Baltimore Admin" },
+      { title: "Activity Feed | Planet Baltimore Admin" }, { property: "og:title", content: "Activity Feed | Planet Baltimore Admin" }, { property: "og:description", content: "Review recent community activity." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "description", content: "Review recent community activity." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -285,8 +286,8 @@ function ActivityFeedPage() {
 
           {rangeKey === "custom" && (
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-neutral-600">
-              <label className="flex items-center gap-2">From <Input type="date" value={fromStr} onChange={(e) => setFromStr(e.target.value)} className="h-9 w-auto" /></label>
-              <label className="flex items-center gap-2">To <Input type="date" value={toStr} onChange={(e) => setToStr(e.target.value)} className="h-9 w-auto" /></label>
+              <label className="flex items-center gap-2">From <DateTimePicker label="From date" kind="date" value={fromStr} onChange={setFromStr} className="w-auto" /></label>
+              <label className="flex items-center gap-2">To <DateTimePicker label="To date" kind="date" value={toStr} onChange={setToStr} className="w-auto" /></label>
             </div>
           )}
 

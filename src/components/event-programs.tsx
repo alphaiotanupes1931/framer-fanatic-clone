@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { useCurrentProfile } from "@/components/app-layout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -86,8 +87,8 @@ export function EventProgramEditor({ value, onChange }: { value: EventProgram[];
           <label className="block space-y-1 text-sm font-semibold">Program title <span className="text-destructive">*</span><Input value={draft.title} onChange={(e) => set("title", e.target.value)} placeholder="Name of this program" /></label>
           <ImagePickerField label="Program photo" value={draft.image} onChange={(v) => set("image", v)} aspect={4 / 3} />
           <label className="block space-y-1 text-sm font-semibold">Type / category<Input value={draft.type} onChange={(e) => set("type", e.target.value)} placeholder="Performance, workshop, talk" /></label>
-          <label className="block space-y-1 text-sm font-semibold">Program date<Input type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} /></label>
-          <div className="grid grid-cols-2 gap-3"><label className="min-w-0 space-y-1 text-sm font-semibold">Start time<Input type="time" value={draft.startTime} onChange={(e) => set("startTime", e.target.value)} /></label><label className="min-w-0 space-y-1 text-sm font-semibold">End time<Input type="time" value={draft.endTime} onChange={(e) => set("endTime", e.target.value)} /></label></div>
+          <label className="block space-y-1 text-sm font-semibold">Program date<DateTimePicker label="Program date" kind="date" value={draft.date} onChange={(value) => set("date", value)}  /></label>
+          <div className="grid grid-cols-2 gap-3"><label className="min-w-0 space-y-1 text-sm font-semibold">Start time<DateTimePicker label="Start time" kind="time" value={draft.startTime} onChange={(value) => set("startTime", value)}  /></label><label className="min-w-0 space-y-1 text-sm font-semibold">End time<DateTimePicker label="End time" kind="time" value={draft.endTime} onChange={(value) => set("endTime", value)}  /></label></div>
           <label className="block space-y-1 text-sm font-semibold">Venue / stage<Input value={draft.venue} onChange={(e) => set("venue", e.target.value)} placeholder="Where this program takes place" /></label>
           <label className="block space-y-1 text-sm font-semibold">Program description<Textarea rows={4} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="What can guests expect?" /></label>
           <label className="block space-y-1 text-sm font-semibold">Website<Input value={draft.website} onChange={(e) => set("website", e.target.value)} placeholder="https://" /></label>

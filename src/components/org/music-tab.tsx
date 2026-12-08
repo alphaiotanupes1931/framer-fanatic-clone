@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { useEffect, useRef, useState } from "react";
 import { Disc3, Loader2, Music2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -290,12 +291,7 @@ export function MusicTab({
                     <option value="album">Album</option>
                     <option value="ep">EP</option>
                   </select>
-                  <input
-                    type="date"
-                    value={form.release_date}
-                    onChange={(e) => setForm({ ...form, release_date: e.target.value })}
-                    className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                  />
+                  <DateTimePicker label="Release date" kind="date" value={form.release_date} onChange={(value) => setForm({ ...form, release_date: value })}  />
                 </div>
               )}
               <textarea

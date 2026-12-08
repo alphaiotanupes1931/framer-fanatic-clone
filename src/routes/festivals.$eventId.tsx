@@ -1,3 +1,4 @@
+import { DateTimePicker, FestivalHoursPicker } from "@/components/shared/date-time-picker";
 import { CalendarEventPreview, type CalendarPreviewState } from "@/components/shared/calendar-event-preview";
 import { stripHtml } from "@/lib/text-utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -205,7 +206,7 @@ const PROGRAM_FIELDS: FieldSpec[] = [
   { key: "image", label: "Photo", type: "image", aspect: 4 / 3 },
   { key: "name", label: "Name", placeholder: "Right Now Rouge" },
   { key: "type", label: "Type", placeholder: "Music, dance, poetry" },
-  { key: "when", label: "Date and time", placeholder: "Sat, Jun 14 · 7:00 pm" },
+  { key: "when", label: "Date and time", type: "date-range" },
   { key: "venue", label: "Venue or stage", placeholder: "Main Stage" },
   { key: "description", label: "Description", type: "textarea" },
   { key: "price", label: "Admission label", placeholder: "Free, RSVP or $25" },
@@ -216,8 +217,8 @@ const PROGRAM_FIELDS: FieldSpec[] = [
 const SCHEDULE_FIELDS: FieldSpec[] = [
   { key: "image", label: "Photo", type: "image", aspect: 4 / 3 },
   { key: "name", label: "What is happening", placeholder: "Opening parade" },
-  { key: "date", label: "Date", placeholder: "2026-06-14" },
-  { key: "time", label: "Time", placeholder: "1:00 pm" },
+  { key: "date", label: "Date", type: "date" },
+  { key: "time", label: "Time", type: "time" },
   { key: "venue", label: "Venue or stage", placeholder: "Patriot Plaza" },
   { key: "type", label: "Type", placeholder: "Performance, workshop, parade" },
   { key: "price", label: "Admission label", placeholder: "Free or $10" },
@@ -255,7 +256,7 @@ const UPDATE_FIELDS: FieldSpec[] = [
   { key: "type", label: "Type", type: "select", options: UPDATE_TYPES },
   { key: "image", label: "Photo", type: "image", aspect: 16 / 9 },
   { key: "title", label: "Headline", placeholder: "Rain plan in effect" },
-  { key: "date", label: "Date", placeholder: "June 14" },
+  { key: "date", label: "Date", type: "date" },
   { key: "body", label: "Update", type: "textarea" },
 ];
 
@@ -1871,7 +1872,7 @@ function EditFestivalDetails({
             <span className="text-xs font-semibold text-muted-foreground">Tagline</span>
             <Textarea value={form.tagline} onChange={set("tagline")} rows={2} className="mt-1" />
           </label>
-          <Field label="Hours" value={form.hours} onChange={set("hours")} placeholder="Fri 11am-9pm, Sat 11am-9pm" />
+          <label className="block space-y-1"><span className="text-xs font-semibold text-muted-foreground">Hours</span><FestivalHoursPicker value={form.hours} onChange={(value) => setForm((f) => ({ ...f, hours: value }))} /></label>
           <Field label="Price label" value={form.price_label} onChange={set("price_label")} placeholder="Free or $55 to $120" />
           <Field label="Age" value={form.age_range} onChange={set("age_range")} placeholder="All ages" />
           <Field label="Format" value={form.format} onChange={set("format")} placeholder="Street Festival" />
@@ -2007,11 +2008,11 @@ function EditFestivalBasics({
           </label>
           <label className="block">
             <span className="text-xs font-semibold text-muted-foreground">Starts</span>
-            <Input type="datetime-local" className="mt-1" value={form.starts_at} onChange={set("starts_at")} />
+            <DateTimePicker label="Starts" kind="datetime" value={form.starts_at} onChange={(value) => setForm((f) => ({ ...f, starts_at: value }))} className="mt-1" />
           </label>
           <label className="block">
             <span className="text-xs font-semibold text-muted-foreground">Ends</span>
-            <Input type="datetime-local" className="mt-1" value={form.ends_at} onChange={set("ends_at")} />
+            <DateTimePicker label="Ends" kind="datetime" value={form.ends_at} onChange={(value) => setForm((f) => ({ ...f, ends_at: value }))} className="mt-1" />
           </label>
           <Field label="Venue" value={form.venue_name} onChange={set("venue_name")} />
           <Field label="Address" value={form.address} onChange={set("address")} />

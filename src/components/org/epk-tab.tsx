@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { useCallback, useEffect, useState } from "react";
 import { Globe, Mail, MapPin, Phone, Pencil, Plus, Trash2, FileText, ExternalLink, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -314,8 +315,7 @@ function ReleaseForm({ onAdd }: { onAdd: (row: { name: string; description: stri
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title *"
         className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-[#d4580a]" />
       <div className="grid gap-3 sm:grid-cols-2">
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-[#d4580a]" />
+        <DateTimePicker label="Release date" kind="date" value={date} onChange={setDate}  />
         <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="External link (optional)"
           className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-[#d4580a]" />
       </div>

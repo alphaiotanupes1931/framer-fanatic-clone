@@ -1,3 +1,4 @@
+import { DateTimePicker, FestivalDateTimePicker } from "@/components/shared/date-time-picker";
 import { EventProgramEditor } from "@/components/event-programs";
 import { eventPrograms } from "@/lib/event-programs";
 import { useEffect, useRef, useState } from "react";
@@ -195,7 +196,7 @@ export function ImagePickerField({
 export type FieldSpec = {
   key: string;
   label: string;
-  type?: "text" | "textarea" | "image" | "select" | "business" | "artists" | "programs";
+  type?: "text" | "textarea" | "image" | "select" | "business" | "artists" | "programs" | "date" | "time" | "datetime" | "date-range";
   placeholder?: string;
   options?: string[];
   aspect?: number;
@@ -256,7 +257,11 @@ export function ItemEditorDialog({
         </DialogHeader>
         <div className="space-y-4">
           {fields.map((f) =>
-            f.type === "programs" ? (
+            f.type === "date-range" ? (
+              <label key={f.key} className="block space-y-1"><span className="text-xs font-semibold text-muted-foreground">{f.label}</span><FestivalDateTimePicker label={f.label} value={form[f.key] ?? ""} onChange={(v) => set(f.key, v)} /></label>
+            ) : f.type === "date" || f.type === "time" || f.type === "datetime" ? (
+              <label key={f.key} className="block space-y-1"><span className="text-xs font-semibold text-muted-foreground">{f.label}</span><DateTimePicker label={f.label} kind={f.type} value={form[f.key] ?? ""} onChange={(v) => set(f.key, v)} /></label>
+            ) : f.type === "programs" ? (
               <EventProgramEditor key={f.key} value={eventPrograms(form[f.key])} onChange={(v) => set(f.key, JSON.stringify(v))} />
             ) : f.type === "artists" ? (
               <ArtistField key={f.key} label={f.label} value={form[f.key] ?? ""} onChange={(v) => set(f.key, v)} />

@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ import { EmailUsageCard } from "@/components/admin/email-usage-card";
 
 export const Route = createFileRoute("/admin/email-usage")({
   component: AdminEmailUsagePage,
-  head: () => ({ meta: [{ title: "Admin: Email Usage - Planet Baltimore" }] }),
+  head: () => ({ meta: [{ title: "Admin: Email Usage - Planet Baltimore" }, { property: "og:title", content: "Admin: Email Usage - Planet Baltimore" }, { property: "og:description", content: "Review email usage and delivery history." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "description", content: "Review email usage and delivery history." }] }),
 });
 
 const LIMIT_KEY = "admin_email_monthly_limit";
@@ -134,9 +135,9 @@ function AdminEmailUsagePage() {
           <button className={chip(preset === "custom")} onClick={() => setPreset("custom")}>Custom</button>
           {preset === "custom" && (
             <>
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 rounded-md border border-neutral-300 px-2 text-xs" />
+              <DateTimePicker label="From date" kind="date" value={from} onChange={setFrom} className="w-auto" />
               <span className="text-xs text-neutral-500">to</span>
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 rounded-md border border-neutral-300 px-2 text-xs" />
+              <DateTimePicker label="To date" kind="date" value={to} onChange={setTo} className="w-auto" />
             </>
           )}
           <select value={template} onChange={(e) => setTemplate(e.target.value)} className="h-8 rounded-md border border-neutral-300 bg-white px-2 text-xs">

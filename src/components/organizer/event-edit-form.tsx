@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { activationPrograms } from "@/lib/event-programs";
 import { EventProgramEditor } from "@/components/event-programs";
@@ -296,10 +297,10 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Start Date & Time" required>
-              <input type="datetime-local" className={inputCls} value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} />
+              <DateTimePicker label="Start Date & Time" kind="datetime" value={form.starts_at} onChange={(value) => set("starts_at", value)}  />
             </Field>
             <Field label="End Date & Time" optional>
-              <input type="datetime-local" min={form.starts_at || undefined} className={inputCls} value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} />
+              <DateTimePicker label="End Date & Time" kind="datetime" value={form.ends_at} onChange={(value) => set("ends_at", value)} min={form.starts_at || undefined} />
             </Field>
           </div>
 

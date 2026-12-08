@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -286,13 +287,11 @@ function CreateVotingDialog({ orgId, onClose, onCreated }: { orgId: string; onCl
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="vote-start" className="mb-1.5 block text-sm font-semibold text-neutral-800">Start Date</label>
-              <input id="vote-start" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)}
-                className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-[#d4580a]" />
+              <DateTimePicker label="Start Date" kind="datetime" value={startsAt} onChange={setStartsAt} id="vote-start" />
             </div>
             <div>
               <label htmlFor="vote-end" className="mb-1.5 block text-sm font-semibold text-neutral-800">End Date</label>
-              <input id="vote-end" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)}
-                className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-[#d4580a]" />
+              <DateTimePicker label="End Date" kind="datetime" value={endsAt} onChange={setEndsAt} id="vote-end" />
             </div>
           </div>
         </div>

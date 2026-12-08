@@ -1,3 +1,4 @@
+import { DateTimePicker, FestivalHoursPicker } from "@/components/shared/date-time-picker";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,7 +61,7 @@ const PROGRAM_FIELDS: FieldSpec[] = [
   { key: "image", label: "Photo", type: "image", aspect: 4 / 3 },
   { key: "name", label: "Name" },
   { key: "type", label: "Type / discipline", placeholder: "Music, dance, poetry" },
-  { key: "when", label: "Date and time", placeholder: "Sat, Sep 22 · 9:00 pm" },
+  { key: "when", label: "Date and time", type: "date-range" },
   { key: "venue", label: "Venue or stage", placeholder: "Main Stage" },
   { key: "description", label: "Bio / description", type: "textarea" },
   { key: "price", label: "Admission label", placeholder: "Free, RSVP or $25" },
@@ -71,8 +72,8 @@ const PROGRAM_FIELDS: FieldSpec[] = [
 const SCHEDULE_FIELDS: FieldSpec[] = [
   { key: "image", label: "Photo", type: "image", aspect: 4 / 3 },
   { key: "name", label: "What is happening" },
-  { key: "date", label: "Date", placeholder: "2026-09-22" },
-  { key: "time", label: "Time", placeholder: "1:00 pm" },
+  { key: "date", label: "Date", type: "date" },
+  { key: "time", label: "Time", type: "time" },
   { key: "venue", label: "Venue or stage" },
   { key: "type", label: "Type" },
   { key: "price", label: "Admission label" },
@@ -98,7 +99,7 @@ const FAQ_FIELDS: FieldSpec[] = [
 const UPDATE_FIELDS: FieldSpec[] = [
   { key: "image", label: "Photo", type: "image", aspect: 4 / 3 },
   { key: "title", label: "Headline" },
-  { key: "date", label: "Timestamp" },
+  { key: "date", label: "Timestamp", type: "datetime" },
   { key: "body", label: "Message", type: "textarea" },
 ];
 
@@ -154,7 +155,7 @@ function LabeledInput({ label, value, onChange, placeholder, type }: { label: st
   return (
     <label className="block">
       <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-      <Input className="mt-1" type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      {type === "datetime-local" || type === "date" || type === "time" ? <DateTimePicker label={label} kind={type === "datetime-local" ? "datetime" : type} className="mt-1" value={value} onChange={onChange} /> : <Input className="mt-1" type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
     </label>
   );
 }
@@ -565,7 +566,7 @@ export function EditFestivalDialog({
               <div className="grid gap-4 sm:grid-cols-2">
                 <LabeledInput label="Start date" type="datetime-local" value={ev.starts_at ?? ""} onChange={setEvField("starts_at")} />
                 <LabeledInput label="End date" type="datetime-local" value={ev.ends_at ?? ""} onChange={setEvField("ends_at")} />
-                <LabeledInput label="Hours" value={det.hours ?? ""} onChange={setDetField("hours")} placeholder="Fri 11am-9pm" />
+                <label className="block space-y-1"><span className="text-xs font-semibold text-muted-foreground">Hours</span><FestivalHoursPicker value={det.hours ?? ""} onChange={setDetField("hours")} /></label>
                 <LabeledInput label="Venue" value={ev.venue_name ?? ""} onChange={setEvField("venue_name")} />
                 <LabeledInput label="Address" value={ev.address ?? ""} onChange={setEvField("address")} />
                 <LabeledInput label="Neighborhood" value={ev.neighborhood ?? ""} onChange={setEvField("neighborhood")} />

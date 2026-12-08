@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { siteUrl } from "@/lib/utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -301,7 +302,7 @@ export const Route = createFileRoute("/organizer-studio")({
   }),
   head: () => ({
     meta: [
-      { title: "Organizer Studio - Planet Baltimore" },
+      { title: "Organizer Studio - Planet Baltimore" }, { property: "og:title", content: "Organizer Studio - Planet Baltimore" }, { property: "og:description", content: "Manage events, tickets, promoters and payouts." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
       { name: "description", content: "Manage events, tickets, promoters and payouts." },
       { name: "robots", content: "noindex" },
     ],
@@ -1297,13 +1298,13 @@ function NewTicketTypeForm({ eventId, onCancel, onCreated }: { eventId: string; 
           </div>
           <div>
             <div className={label}>Sale Starts</div>
-            <input type="datetime-local" value={starts} onChange={e => setStarts(e.target.value)} className={input} />
+            <DateTimePicker label="Sale Starts" kind="datetime" value={starts} onChange={setStarts}  />
           </div>
         </div>
 
         <div>
           <div className={label}>Sale Ends</div>
-          <input type="datetime-local" value={ends} onChange={e => setEnds(e.target.value)} className={`${input} sm:max-w-[calc(50%-8px)]`} />
+          <DateTimePicker label="Sale Ends" kind="datetime" value={ends} onChange={setEnds} className="sm:max-w-[calc(50%-8px)]" />
         </div>
 
         <div>

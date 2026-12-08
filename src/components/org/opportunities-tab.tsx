@@ -1,3 +1,4 @@
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -117,12 +118,7 @@ export function OpportunitiesTab({ orgId, canManage }: { orgId: string; canManag
             >
               {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
-            <input
-              type="date"
-              value={form.deadline}
-              onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-              className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm focus:border-orange-400 focus:outline-none"
-            />
+            <DateTimePicker label="Deadline" kind="date" value={form.deadline} onChange={(value) => setForm({ ...form, deadline: value })}  />
           </div>
           <textarea
             value={form.body}
