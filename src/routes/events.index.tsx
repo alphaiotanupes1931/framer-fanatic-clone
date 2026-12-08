@@ -114,7 +114,7 @@ function BigEventCard({ e, onOpen }: { e: EventRow; onOpen: () => void }) {
     setCachedEventSaved(me.id, e.id, !was);
     const res = was
       ? await supabase.from("event_saves").delete().eq("event_id", e.id).eq("user_id", me.id)
-      : await supabase.from("event_saves").insert({ event_id: e.id, user_id: me.id });
+      : await supabase.from("event_saves").upsert({ event_id: e.id, user_id: me.id }, { onConflict: "event_id,user_id", ignoreDuplicates: true });
     if (res.error) { setSaved(was); setCachedEventSaved(me.id, e.id, was); toast.error(res.error.message); }
     else toast.success(was ? "Removed from saved" : "Saved");
   };

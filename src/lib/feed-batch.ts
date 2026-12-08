@@ -8,8 +8,13 @@ export function createKeyBatcher<V>(
   runBatch: (keys: string[]) => Promise<Map<string, V>>,
   fallback: () => V,
   delayMs = 16,
+  // Values only coalesce reads for cards mounted together; later mounts
+  // refetch so writes made on other pages are never shown stale.
+  ttlMs = 5_000,
 ) {
   const cache = new Map<string, V>();
+  const stamps = new Map<string, number>();
+  const fresh = (key: string) => cache.has(key) && Date.now() - (stamps.get(key) ?? 0) < ttlMs;
   const inflight = new Map<string, Promise<V>>();
   let pending = new Map<string, Array<(v: V) => void>>();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -25,6 +30,7 @@ export function createKeyBatcher<V>(
       for (const [key, resolvers] of batch) {
         const value = results.has(key) ? (results.get(key) as V) : fallback();
         cache.set(key, value);
+        stamps.set(key, Date.now());
         inflight.delete(key);
         for (const resolve of resolvers) resolve(value);
       }
@@ -38,7 +44,7 @@ export function createKeyBatcher<V>(
 
   return {
     get(key: string): Promise<V> {
-      if (cache.has(key)) return Promise.resolve(cache.get(key) as V);
+      if (fresh(key)) return Promise.resolve(cache.get(key) as V);
       const existing = inflight.get(key);
       if (existing) return existing;
       const promise = new Promise<V>((resolve) => {
@@ -53,10 +59,11 @@ export function createKeyBatcher<V>(
       return promise;
     },
     peek(key: string): V | undefined {
-      return cache.get(key);
+      return fresh(key) ? cache.get(key) : undefined;
     },
     set(key: string, value: V) {
       cache.set(key, value);
+      stamps.set(key, Date.now());
     },
     invalidate(key: string) {
       cache.delete(key);

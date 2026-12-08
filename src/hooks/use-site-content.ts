@@ -67,10 +67,13 @@ export const SITE_CONTENT_DEFAULTS: Record<string, string> = {
 export const SITE_CONTENT_KEYS = Object.keys(SITE_CONTENT_DEFAULTS);
 
 let siteContentMemory: Record<string, string> | null = null;
+let siteContentAt = 0;
 let siteContentPromise: Promise<Record<string, string>> | null = null;
 
 function fetchSiteContentOnce(): Promise<Record<string, string>> {
-  if (siteContentMemory) return Promise.resolve(siteContentMemory);
+  // Reuse only for components mounting together; a later visit refetches so
+  // admin edits show up without a full reload.
+  if (siteContentMemory && Date.now() - siteContentAt < 5_000) return Promise.resolve(siteContentMemory);
   if (!siteContentPromise) {
     siteContentPromise = (async () => {
       const { data } = await supabase.from("site_content").select("key, value");
@@ -80,6 +83,7 @@ function fetchSiteContentOnce(): Promise<Record<string, string>> {
         else if (row.value != null) merged[row.key] = String(row.value);
       });
       siteContentMemory = merged;
+      siteContentAt = Date.now();
       try { window.localStorage.setItem(CACHE_KEY, JSON.stringify(merged)); } catch {}
       return merged;
     })().finally(() => {

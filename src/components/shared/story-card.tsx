@@ -91,7 +91,7 @@ export function StoryCard({ story, featured = false, currentUserId, isAdmin: isA
     setCachedStoryReaction(currentUserId, story.id, { liked: !was });
     const res = was
       ? await supabase.from("story_likes").delete().eq("story_id", story.id).eq("user_id", currentUserId)
-      : await supabase.from("story_likes").insert({ story_id: story.id, user_id: currentUserId });
+      : await supabase.from("story_likes").upsert({ story_id: story.id, user_id: currentUserId }, { onConflict: "story_id,user_id", ignoreDuplicates: true });
     if (res.error) {
       setLiked(was);
       setLikes((n) => n + (was ? 1 : -1));
