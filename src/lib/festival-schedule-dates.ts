@@ -1,4 +1,5 @@
 import { format, parseISO } from "date-fns";
+import { clockValue } from "./date-time-picker";
 
 export function parseFestivalScheduleDate(value: string): Date | null {
   if (!value.trim()) return null;
@@ -25,4 +26,15 @@ export function festivalScheduleDates(items: readonly { date: string }[]): strin
     if (Number.isNaN(second)) return -1;
     return first - second;
   });
+}
+
+/** Matches the first saved start time, including legacy ranges, against an AM/PM picker value. */
+export function festivalScheduleStartsAtOrAfter(value: string, fromTime: string): boolean {
+  const from = clockValue(fromTime);
+  if (!from) return true;
+  const match = /(?:^|\s)((?:[01]?\d|2[0-3])(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)?)/i.exec(value.trim());
+  const start = clockValue(match?.[1]?.trim() ?? "");
+  if (!start) return false;
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  return minutes(start) >= minutes(from);
 }

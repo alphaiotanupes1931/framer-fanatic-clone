@@ -57,7 +57,7 @@ type TicketTier = {
 type Host = { id: string; display_name: string | null; username: string | null; avatar_url: string | null };
 type HostPage = { id: string; name: string; slug: string; type: string; avatar_url: string | null };
 type NearbyOrg = { id: string; name: string; slug: string; type: string; subtype: string | null; tagline: string | null; bio: string | null; banner_url: string | null; avatar_url: string | null };
-type NearbyArtist = { id: string; display_name: string | null; username: string | null; category: string | null; bio: string | null };
+type NearbyArtist = { id: string; display_name: string | null; username: string | null; category: string | null; bio: string | null; banner_url: string | null; avatar_url: string | null };
 
 const SITE = "https://planetbaltimore.com";
 
@@ -264,7 +264,7 @@ function EventDetail() {
         if (neighborhood) {
           const [orgsRes, artistsRes] = await Promise.all([
             supabase.from("organizations").select("id,name,slug,type,subtype,tagline,bio,banner_url,avatar_url").eq("is_public", true).ilike("neighborhood", neighborhood).limit(12),
-            supabase.from("profiles_public").select("id,display_name,username,category,bio").ilike("neighborhood", neighborhood).not("username", "is", null).limit(8),
+            supabase.from("profiles_public").select("id,display_name,username,category,bio,banner_url,avatar_url").ilike("neighborhood", neighborhood).not("username", "is", null).limit(8),
           ]);
           setNearbyOrgs((orgsRes.data as NearbyOrg[] | null) ?? []);
           setNearbyArtists(((artistsRes.data as NearbyArtist[] | null) ?? []).filter((artist) => artist.id !== (data as EventRow).user_id));
@@ -779,8 +779,9 @@ function EventDetail() {
                     {nearbyOrgs.map((o) => (
                       <OrgLink key={o.id} type={o.type} slug={o.slug} className="block overflow-hidden rounded-xl border border-border bg-card transition hover:border-[#d4580a]">
                         {(o.banner_url || o.avatar_url) && (
-                          <div className="aspect-[16/7] w-full overflow-hidden bg-muted">
-                            <Img src={(o.banner_url || o.avatar_url) ?? undefined} bucket="avatars" alt={`${o.name} banner`} className="h-full w-full object-cover" />
+                          <div className="relative aspect-[16/7] w-full overflow-hidden bg-muted">
+                            <Img src={(o.banner_url || o.avatar_url) ?? undefined} bucket="avatars" alt={`${o.name} ${o.banner_url ? "banner" : "profile picture"}`} className="h-full w-full object-cover" />
+                            {o.avatar_url && o.banner_url && <div className="absolute bottom-3 left-3 h-14 w-14 overflow-hidden rounded-full border-2 border-background bg-muted shadow-sm"><Img src={o.avatar_url} bucket="avatars" alt={`${o.name} profile picture`} className="h-full w-full object-cover" /></div>}
                           </div>
                         )}
                         <div className="p-4">
@@ -799,11 +800,19 @@ function EventDetail() {
                   <h3 className="text-sm font-bold text-foreground mb-3">Nearby Artists ({nearbyArtists.length})</h3>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {nearbyArtists.map((artist) => (
-                      <Link key={artist.id} to="/$username" params={{ username: artist.username ?? "" }} className="rounded-xl border border-border bg-card p-4 transition hover:border-[#d4580a]">
-                        {artist.category && <div className="text-[11px] font-semibold uppercase" style={{ color: "#d4580a" }}>{artist.category.replaceAll("_", " ")}</div>}
-                        <div className="mt-0.5 text-sm font-bold text-foreground">{titleCase(artist.display_name || artist.username || "Artist")}</div>
-                        {artist.bio && <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{stripHtml(artist.bio || "")}</p>}
-                        <span className="mt-3 inline-block text-xs font-semibold" style={{ color: "#d4580a" }}>View</span>
+                      <Link key={artist.id} to="/$username" params={{ username: artist.username ?? "" }} className="block overflow-hidden rounded-xl border border-border bg-card transition hover:border-[#d4580a]">
+                        {(artist.banner_url || artist.avatar_url) && (
+                          <div className="relative aspect-[16/7] w-full overflow-hidden bg-muted">
+                            <Img src={(artist.banner_url || artist.avatar_url) ?? undefined} bucket="avatars" alt={`${titleCase(artist.display_name || artist.username || "Artist")} ${artist.banner_url ? "banner" : "profile picture"}`} className="h-full w-full object-cover" />
+                            {artist.avatar_url && artist.banner_url && <div className="absolute bottom-3 left-3 h-14 w-14 overflow-hidden rounded-full border-2 border-background bg-muted shadow-sm"><Img src={artist.avatar_url} bucket="avatars" alt={`${titleCase(artist.display_name || artist.username || "Artist")} profile picture`} className="h-full w-full object-cover" /></div>}
+                          </div>
+                        )}
+                        <div className="p-4">
+                          {artist.category && <div className="text-[11px] font-semibold uppercase" style={{ color: "#d4580a" }}>{artist.category.replaceAll("_", " ")}</div>}
+                          <div className="mt-0.5 text-sm font-bold text-foreground">{titleCase(artist.display_name || artist.username || "Artist")}</div>
+                          {artist.bio && <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{stripHtml(artist.bio || "")}</p>}
+                          <span className="mt-3 inline-block text-xs font-semibold" style={{ color: "#d4580a" }}>View</span>
+                        </div>
                       </Link>
                     ))}
                   </div>

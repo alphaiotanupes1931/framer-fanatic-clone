@@ -20,7 +20,7 @@ import { pageHead } from "@/lib/seo";
 import { orgPath } from "@/lib/org-paths";
 import { vendorBusinessSlug, refreshVendorBusinesses } from "@/lib/festival-vendor";
 import { useVendorBusinesses } from "@/hooks/use-vendor-businesses";
-import { festivalScheduleDates, festivalScheduleDateKey, festivalScheduleDateLabel as scheduleDateLabel, parseFestivalScheduleDate } from "@/lib/festival-schedule-dates";
+import { festivalScheduleDateKey, festivalScheduleDateLabel as scheduleDateLabel, parseFestivalScheduleDate, festivalScheduleStartsAtOrAfter } from "@/lib/festival-schedule-dates";
 import { ExpandableText } from "@/components/shared/expandable-text";
 import { externalShare } from "@/lib/share-preview";
 import { siteUrl, titleCase } from "@/lib/utils";
@@ -62,7 +62,7 @@ import { EditFestivalDialog } from "@/components/festival/edit-festival-dialog";
 import { ActivationRegistrationDialog } from "@/components/festival/activation-registration-dialog";
 import { activationCardAction, hasStandaloneRegistration, type ActivationRegistration } from "@/lib/festival-registration";
 import { eventPrograms } from "@/lib/event-programs";
-import { formatTimeText } from "@/lib/date-time-picker";
+import { formatTimeText, scheduleRange as parseScheduleRange } from "@/lib/date-time-picker";
 import { matchesKeywords } from "@/lib/keyword-search";
 
 
@@ -388,13 +388,14 @@ function ProgramCard({ item, eventId, festivalIsFree, onOpen, onRegister, iconOn
   );
 }
 
-function NearbyCard({ href, image, label, title, description }: { href: string; image: string | null; label?: string | null; title: string; description?: string | null }) {
+function NearbyCard({ href, image, avatar, label, title, description }: { href: string; image: string | null; avatar: string | null; label?: string | null; title: string; description?: string | null }) {
   return (
     <article className="relative isolate block w-56 shrink-0 overflow-hidden rounded-lg border border-border bg-card transition hover:border-orange sm:w-64">
       <Link to={href} aria-label={`View ${title}`} className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        {image ? <Img src={image} alt={title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-2xl font-bold text-muted-foreground">{title.charAt(0)}</div>}
+        {image ? <Img src={image} alt={`${title} ${avatar && image !== avatar ? "banner" : "profile picture"}`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-2xl font-bold text-muted-foreground">{title.charAt(0)}</div>}
         {label && <span className="absolute left-2 top-2 rounded-full bg-foreground/70 px-2 py-1 text-[10px] font-semibold text-background">{label.replaceAll("_", " ")}</span>}
+        {avatar && image !== avatar && <div className="absolute bottom-2 left-2 h-14 w-14 overflow-hidden rounded-full border-2 border-background bg-muted shadow-sm"><Img src={avatar} alt={`${title} profile picture`} className="h-full w-full object-cover" /></div>}
       </div>
       <div className="p-3">
         <h4 className="text-sm font-bold text-foreground">{title}</h4>
@@ -917,6 +918,7 @@ function FestivalDetailPage() {
   const [activeTab, setActiveTab] = useState("overview");
   const [scheduleRange, setScheduleRange] = useState("all");
   const [scheduleDate, setScheduleDate] = useState("all");
+  const [scheduleTime, setScheduleTime] = useState("");
   const [tabQueries, setTabQueries] = useState<Record<string, string>>({});
   const activeQuery = tabQueries[activeTab] ?? "";
   const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? "this tab";
@@ -925,15 +927,12 @@ function FestivalDetailPage() {
   const [updateImage, setUpdateImage] = useState<string | null>(null);
   const [updatePosting, setUpdatePosting] = useState(false);
   const [editingUpdateIdx, setEditingUpdateIdx] = useState<number | null>(null);
-  const scheduleDates = useMemo(
-    () => festivalScheduleDates(schedule),
-    [schedule],
-  );
   const visibleSchedule = useMemo(() => {
     const now = new Date();
     return schedule.filter((item) => {
       if (!matchesKeywords(activeQuery, item, eventPrograms(item.programs))) return false;
       if (scheduleDate !== "all" && festivalScheduleDateKey(item.date) !== scheduleDate) return false;
+      if (!festivalScheduleStartsAtOrAfter(item.time, scheduleTime)) return false;
       if (scheduleRange === "all" || !item.date) return true;
       const date = parseFestivalScheduleDate(item.date);
       if (!date) return true;
@@ -941,11 +940,19 @@ function FestivalDetailPage() {
       const day = date.getDay();
       return day === 0 || day === 6;
     });
-  }, [schedule, scheduleDate, scheduleRange, activeQuery]);
+  }, [schedule, scheduleDate, scheduleTime, scheduleRange, activeQuery]);
 
   const programMatches = (item: ProgramItem) => matchesKeywords(activeQuery, item, eventPrograms(item.programs));
   const visibleHeadliners = headliners.filter(programMatches);
   const visibleExperiences = experiences.filter(programMatches);
+  const matchesScheduleProgram = (item: ProgramItem) => {
+    if (!programMatches(item)) return false;
+    const range = parseScheduleRange(item.when);
+    if (scheduleDate !== "all" && range.date !== scheduleDate) return false;
+    return festivalScheduleStartsAtOrAfter(range.time, scheduleTime);
+  };
+  const scheduleHeadliners = headliners.filter(matchesScheduleProgram);
+  const scheduleExperiences = experiences.filter(matchesScheduleProgram);
   const visibleVendors = vendors.filter((item) => matchesKeywords(activeQuery, item));
   const visibleFood = food.filter((item) => matchesKeywords(activeQuery, item));
   const visibleTickets = tickets.filter((item) => matchesKeywords(activeQuery, item));
@@ -1216,7 +1223,7 @@ function FestivalDetailPage() {
 
             <section id="festival-schedule" className={`scroll-mt-24 ${activeTab !== "schedule" ? "hidden" : ""}`}>
               <div className="space-y-8">
-                {schedule.length > 0 && (
+                {(schedule.length > 0 || headliners.length > 0 || experiences.length > 0) && (
                   <div className="space-y-3">
                     <div className="flex flex-wrap gap-2">
                       {[["all", "All Time"], ["today", "Today"], ["weekend", "This Weekend"]].map(([value, label]) => (
@@ -1230,20 +1237,10 @@ function FestivalDetailPage() {
                         </button>
                       ))}
                     </div>
-                    {scheduleDates.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {scheduleDates.map((date) => (
-                          <button
-                            key={date}
-                            type="button"
-                            onClick={() => setScheduleDate(scheduleDate === date ? "all" : date)}
-                            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${scheduleDate === date ? "bg-orange text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-                          >
-                            {scheduleDateLabel(date)}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block space-y-1 text-xs font-semibold text-foreground">Search by date<DateTimePicker kind="date" label="Search schedule by date" value={scheduleDate === "all" ? "" : scheduleDate} onChange={(date) => setScheduleDate(date || "all")} /></label>
+                      <label className="block space-y-1 text-xs font-semibold text-foreground">Starts at or after<DateTimePicker kind="time" label="Search schedule from time" value={scheduleTime} onChange={setScheduleTime} /></label>
+                    </div>
                   </div>
                 )}
 
@@ -1270,7 +1267,7 @@ function FestivalDetailPage() {
                     );
                   }}
                 />
-                {schedule.length > 0 && visibleSchedule.length === 0 && visibleHeadliners.length === 0 && (
+                {(schedule.length > 0 || headliners.length > 0 || experiences.length > 0) && visibleSchedule.length === 0 && scheduleHeadliners.length === 0 && scheduleExperiences.length === 0 && (
                   <TabEmpty message="No scheduled activities match these filters." />
                 )}
                 {(headliners.length > 0 || showCreatorTools) && (
@@ -1288,12 +1285,36 @@ function FestivalDetailPage() {
                         reorderable
                         listClassName="grid gap-3 sm:grid-cols-2"
                         emptyState={<TabEmpty message="No headliners added yet." />}
-                        renderItem={(item) => (
+                        renderItem={(item) => scheduleHeadliners.includes(item) ? (
                           <ProgramCard item={item} eventId={event.id} festivalIsFree={isFree} onOpen={() => openProgram(item, headliners)} onRegister={() => setRegisteringActivation(item)} iconOnlyAction />
-                        )}
+                        ) : null}
                       />
                     </div>
                   </div>
+                  </div>
+                )}
+                {(experiences.length > 0 || showCreatorTools) && (
+                  <div className="pt-8 sm:pt-12">
+                    <div className="rounded-lg border border-border bg-card p-4">
+                      <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><Sparkles className="h-5 w-5" /> Featured experiences</h2>
+                      <p className="mt-1 text-xs text-muted-foreground">These are the same experiences shown on Overview. Changes in either tab stay in sync.</p>
+                      <div className="mt-3">
+                        <EditableList
+                          items={experiences}
+                          canEdit={showCreatorTools}
+                          addLabel="Add experience"
+                          dialogTitle="Featured experience"
+                          fields={PROGRAM_FIELDS}
+                          onChange={(next) => saveDetails({ experiences: next })}
+                          reorderable
+                          listClassName="grid gap-3 sm:grid-cols-2"
+                          emptyState={<TabEmpty message="No featured experiences added yet." />}
+                          renderItem={(item) => scheduleExperiences.includes(item) ? (
+                            <ProgramCard item={item} eventId={event.id} festivalIsFree={isFree} onOpen={() => openProgram(item, experiences)} onRegister={() => setRegisteringActivation(item)} />
+                          ) : null}
+                        />
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1765,8 +1786,8 @@ function FestivalDetailPage() {
             <section className="mt-[224px] scroll-mt-24">
               <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><MapPin className="h-5 w-5" /> Nearby on Planet Baltimore</h2>
             <div className="mt-6 space-y-7">
-              {data!.nearby.length > 0 && <div><h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground"><Sparkles className="h-4 w-4" /> Nearby Arts Organizations <span className="text-xs font-normal text-muted-foreground">({data!.nearby.length})</span></h3><div className="flex gap-3 overflow-x-auto pb-2">{data!.nearby.map((o) => <NearbyCard key={o.id} href={orgPath(o.type, o.slug)} image={o.banner_url || o.avatar_url} label={o.subtype || o.type} title={o.name} description={stripHtml(o.tagline || o.bio)} />)}</div></div>}
-              {data!.nearbyArtists.length > 0 && <div><h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground"><Users className="h-4 w-4" /> Nearby Artists <span className="text-xs font-normal text-muted-foreground">({data!.nearbyArtists.length})</span></h3><div className="flex gap-3 overflow-x-auto pb-2">{data!.nearbyArtists.map((artist) => <NearbyCard key={artist.id} href={`/${artist.username ?? ""}`} image={artist.banner_url || artist.avatar_url} label={artist.category} title={titleCase(artist.display_name || artist.username || "Artist")} description={stripHtml(artist.bio)} />)}</div></div>}
+              {data!.nearby.length > 0 && <div><h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground"><Sparkles className="h-4 w-4" /> Nearby Arts Organizations <span className="text-xs font-normal text-muted-foreground">({data!.nearby.length})</span></h3><div className="flex gap-3 overflow-x-auto pb-2">{data!.nearby.map((o) => <NearbyCard key={o.id} href={orgPath(o.type, o.slug)} image={o.banner_url || o.avatar_url} avatar={o.avatar_url} label={o.subtype || o.type} title={o.name} description={stripHtml(o.tagline || o.bio)} />)}</div></div>}
+              {data!.nearbyArtists.length > 0 && <div><h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground"><Users className="h-4 w-4" /> Nearby Artists <span className="text-xs font-normal text-muted-foreground">({data!.nearbyArtists.length})</span></h3><div className="flex gap-3 overflow-x-auto pb-2">{data!.nearbyArtists.map((artist) => <NearbyCard key={artist.id} href={`/${artist.username ?? ""}`} image={artist.banner_url || artist.avatar_url} avatar={artist.avatar_url} label={artist.category} title={titleCase(artist.display_name || artist.username || "Artist")} description={stripHtml(artist.bio)} />)}</div></div>}
             </div>
             </section>
           </>
