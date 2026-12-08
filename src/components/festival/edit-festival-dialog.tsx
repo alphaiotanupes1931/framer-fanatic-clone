@@ -64,6 +64,7 @@ const PROGRAM_FIELDS: FieldSpec[] = [
   { key: "venue", label: "Venue or stage", placeholder: "Main Stage" },
   { key: "description", label: "Bio / description", type: "textarea" },
   { key: "price", label: "Admission label", placeholder: "Free, RSVP or $25" },
+  { key: "programs", label: "Program", type: "programs" },
   { key: "artists", label: "Add participant", type: "artists" },
 ];
 
@@ -75,6 +76,7 @@ const SCHEDULE_FIELDS: FieldSpec[] = [
   { key: "venue", label: "Venue or stage" },
   { key: "type", label: "Type" },
   { key: "price", label: "Admission label" },
+  { key: "programs", label: "Program", type: "programs" },
   { key: "artists", label: "Add participant", type: "artists" },
   { key: "description", label: "Description", type: "textarea" },
 ];

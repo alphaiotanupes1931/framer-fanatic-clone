@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { activationPrograms, eventPrograms, programError, programWebsite } from "./event-programs";
+const program = { id: "a", title: "Opening talk", image: "", type: "Talk", date: "2026-12-12", startTime: "10:00", endTime: "11:00", venue: "Hall", description: "Details", website: "", participants: "" };
+describe("event programs", () => {
+  it("keeps any number of separate programs with all details", () => {
+    const list = Array.from({ length: 75 }, (_, i) => ({ ...program, id: String(i), title: `Program ${i}` }));
+    expect(eventPrograms(JSON.stringify(list))).toEqual(list);
+  });
+  it("requires a program title", () => { expect(programError({ ...program, title: " " })).toBe("Enter a program title."); expect(programError(program)).toBeNull(); });
+  it("requires an end time after the start when both are supplied", () => { expect(programError({ ...program, endTime: "09:00" })).toBe("End time must be after the start time."); expect(programError({ ...program, endTime: "" })).toBeNull(); });
+  it("reads only the registration-linked festival item, not a same-named sibling", () => {
+    const details = { schedule: [{ registration_id: "one", name: "Same", programs: JSON.stringify([program]) }, { registration_id: "two", name: "Same", programs: JSON.stringify([{ ...program, title: "Other" }]) }] };
+    expect(activationPrograms(details, "one", "schedule")).toEqual([program]);
+    expect(activationPrograms(details, "missing", "schedule")).toEqual([]);
+  });
+  it("handles older events and malformed arrays without inventing programs", () => { expect(eventPrograms(null)).toEqual([]); expect(eventPrograms("broken")).toEqual([]); expect(eventPrograms([null, { name: "Vendor" }])).toEqual([]); });
+  it("allows only safe website links", () => { expect(programWebsite("example.com")).toBe("https://example.com/"); expect(programWebsite("javascript:alert(1)")).toBeNull(); expect(programError({ ...program, website: "javascript:alert(1)" })).toBe("Enter a valid http or https website."); });
+});

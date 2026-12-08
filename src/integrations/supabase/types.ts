@@ -564,6 +564,7 @@ export type Database = {
           parent_festival_id: string | null
           price_cents: number
           pricing_mode: string | null
+          programs: NonNullable<Json>
           show_tickets_remaining: boolean
           starts_at: string
           status: string
@@ -601,6 +602,7 @@ export type Database = {
           parent_festival_id?: string | null
           price_cents?: number
           pricing_mode?: string | null
+          programs?: NonNullable<Json>
           show_tickets_remaining?: boolean
           starts_at: string
           status?: string
@@ -637,6 +639,7 @@ export type Database = {
           parent_festival_id?: string | null
           price_cents?: number
           pricing_mode?: string | null
+          programs?: NonNullable<Json>
           show_tickets_remaining?: boolean
           starts_at?: string
           status?: string

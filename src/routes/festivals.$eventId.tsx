@@ -161,6 +161,7 @@ type NearbyArtist = {
 };
 
 type ProgramItem = {
+  programs: string;
   artists: string;
   registration_id: string;
   name: string;
@@ -174,6 +175,7 @@ type ProgramItem = {
 
 type Experience = ProgramItem;
 type ScheduleItem = {
+  programs: string;
   artists: string;
   registration_id: string;
   name: string;
@@ -207,6 +209,7 @@ const PROGRAM_FIELDS: FieldSpec[] = [
   { key: "venue", label: "Venue or stage", placeholder: "Main Stage" },
   { key: "description", label: "Description", type: "textarea" },
   { key: "price", label: "Admission label", placeholder: "Free, RSVP or $25" },
+  { key: "programs", label: "Program", type: "programs" },
   { key: "artists", label: "Add participant", type: "artists" },
 ];
 
@@ -218,6 +221,7 @@ const SCHEDULE_FIELDS: FieldSpec[] = [
   { key: "venue", label: "Venue or stage", placeholder: "Patriot Plaza" },
   { key: "type", label: "Type", placeholder: "Performance, workshop, parade" },
   { key: "price", label: "Admission label", placeholder: "Free or $10" },
+  { key: "programs", label: "Program", type: "programs" },
   { key: "artists", label: "Add participant", type: "artists" },
   { key: "description", label: "Description", type: "textarea" },
 ];
@@ -323,6 +327,7 @@ function asProgramItems(v: unknown): ProgramItem[] {
     .map((x) => ({
       name: String(x.name).trim(),
       registration_id: x.registration_id ?? "",
+      programs: x.programs ?? "[]",
       artists: x.artists ?? "",
       when: (x.when ?? "").trim(),
       venue: (x.venue ?? "").trim(),
@@ -482,6 +487,7 @@ function asSchedule(v: unknown): ScheduleItem[] {
       registration_id: x.registration_id ?? "",
       date: (x.date ?? "").trim(),
       time: (x.time ?? x.label ?? "").trim(),
+      programs: x.programs ?? "[]",
       artists: x.artists ?? "",
       venue: (x.venue ?? "").trim(),
       type: (x.type ?? "").trim(),
@@ -869,10 +875,7 @@ function FestivalDetailPage() {
       .upsert({ event_id: eventId, ...patch, updated_at: new Date().toISOString() } as never, {
         onConflict: "event_id",
       });
-    if (res.error) {
-      toast.error(res.error.message);
-      return;
-    }
+    if (res.error) throw new Error(res.error.message);
     toast.success("Saved");
     await refetch();
   };

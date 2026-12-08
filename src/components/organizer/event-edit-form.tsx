@@ -1,3 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { activationPrograms } from "@/lib/event-programs";
+import { EventProgramEditor } from "@/components/event-programs";
+import { eventPrograms, type EventProgram } from "@/lib/event-programs";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -28,6 +32,8 @@ function toLocalInput(iso: string | null): string {
 
 export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string; onSaved?: () => void; onCancel?: () => void }) {
   const me = useCurrentProfile();
+  const queryClient = useQueryClient();
+  const activationRef = useRef<{ parentId: string; section: "performers" | "experiences" | "schedule" } | null>(null);
   const navigate = useNavigate({ from: "/organizer-studio" });
   const videoRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
@@ -56,6 +62,7 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
     capacity: "",
     per_person: "",
     show_tickets_remaining: false,
+    programs: [] as EventProgram[],
   });
 
   useEffect(() => {
@@ -81,6 +88,15 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
         navigate({ to: "/events/$eventId", params: { eventId } });
         return;
       }
+      let programs = eventPrograms(e.programs);
+      activationRef.current = null;
+      if (typeof e.parent_festival_id === "string" && (e.festival_activation_section === "performers" || e.festival_activation_section === "experiences" || e.festival_activation_section === "schedule")) {
+        const section = e.festival_activation_section;
+        const { data: details, error: detailsError } = await supabase.from("festival_details").select("performers,experiences,schedule").eq("event_id", e.parent_festival_id).single();
+        if (detailsError) { toast.error("Could not load festival programs. Please try again."); return; }
+        activationRef.current = { parentId: e.parent_festival_id, section };
+        programs = activationPrograms(details, eventId, section);
+      }
       const priceCents = (e.price_cents as number | null) ?? 0;
       origStartsRef.current = toLocalInput(e.starts_at as string | null);
       setForm({
@@ -99,6 +115,7 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
         capacity: e.capacity != null ? String(e.capacity) : "",
         per_person: e.max_tickets_per_buyer != null ? String(e.max_tickets_per_buyer) : "",
         show_tickets_remaining: e.show_tickets_remaining === true,
+        programs,
       });
       setLoading(false);
     })();
@@ -188,7 +205,7 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
       const capacity = parseLimit(form.capacity);
       const maxPerBuyer = parseLimit(form.per_person);
 
-      const { error } = await supabase.from("events").update({
+      const { data: updated, error } = await supabase.from("events").update({
         title: form.title.trim(),
         description: form.description.trim() || null,
         image_url: form.image_url || null,
@@ -204,14 +221,26 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
         capacity,
         max_tickets_per_buyer: maxPerBuyer,
         show_tickets_remaining: form.show_tickets_remaining,
-      }).eq("id", eventId);
+        programs: form.programs,
+      }).eq("id", eventId).select("id").single();
 
-      if (error) {
-        toast.error(`We could not save your event. ${error.message}`, {
+      if (error || !updated) {
+        toast.error(`We could not save your event. ${error?.message || "No event was updated."}`, {
           description: "Your changes are still on screen, so you can fix the issue and save again.",
         });
         return;
       }
+      const activation = activationRef.current;
+      if (activation) {
+        const { data: details, error: readError } = await supabase.from("festival_details").select("performers,experiences,schedule").eq("event_id", activation.parentId).single();
+        if (readError) throw readError;
+        const items = details[activation.section];
+        if (!Array.isArray(items) || !items.some((item) => item && typeof item === "object" && !Array.isArray(item) && item["registration_id"] === eventId)) throw new Error("The festival event could not be found. Your programs have not been saved.");
+        const next = items.map((item) => item && typeof item === "object" && !Array.isArray(item) && item["registration_id"] === eventId ? { ...item, programs: JSON.stringify(form.programs) } : item);
+        const { error: saveError } = await supabase.from("festival_details").update(activation.section === "performers" ? { performers: next } : activation.section === "experiences" ? { experiences: next } : { schedule: next }).eq("event_id", activation.parentId).select("event_id").single();
+        if (saveError) throw saveError;
+      }
+      void queryClient.invalidateQueries({ queryKey: ["event-programs", eventId] });
       toast.dismiss(savingToast);
       toast.success("Event updated");
       if (onSaved) onSaved();
@@ -294,6 +323,8 @@ export function EventEditForm({ eventId, onSaved, onCancel }: { eventId: string;
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Field>
+
+          <EventProgramEditor value={form.programs} onChange={(v) => set("programs", v)} />
 
           <Field label="Ticketing Mode" required>
             <select className={inputCls} value={form.ticketing} onChange={(e) => { set("ticketing", e.target.value as "rsvp" | "paid"); setStripeBlocked(false); }}>

@@ -1,3 +1,4 @@
+import { EventPrograms } from "@/components/event-programs";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { EventImage } from "@/components/event-image";
@@ -52,6 +53,7 @@ export function CalendarEventPreview({ state, onChange }: {
             </div>}
             {where && <div className="flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{where}</div>}
             {event.description && <ExpandableText key={event.id} text={stripHtml(event.description)} previewLines={5} className="text-sm leading-relaxed text-muted-foreground" />}
+            <EventPrograms key={event.id} eventId={event.id} />
             <div className="flex gap-2 pt-2">
               <Button asChild variant="brand" className="flex-1 rounded-full"><Link to="/events/$eventId" params={{ eventId: event.id }} onClick={() => onChange(null)}>View full event</Link></Button>
               <Button variant="outline" className="rounded-full" onClick={() => onChange(null)}>Close</Button>

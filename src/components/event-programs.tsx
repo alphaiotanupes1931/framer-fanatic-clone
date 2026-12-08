@@ -1,0 +1,101 @@
+import { useCurrentProfile } from "@/components/app-layout";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { eventPrograms, activationPrograms, programError, programWebsite, type EventProgram } from "@/lib/event-programs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ImagePickerField } from "@/components/festival/festival-editing";
+import { ArtistField, FestivalParticipants } from "@/components/festival/artist-field";
+import { EventImage } from "@/components/event-image";
+import { CalendarDays, Clock, MapPin, ChevronRight, Plus, Pencil, Trash2 } from "lucide-react";
+
+function ProgramDetails({ program, onClose }: { program: EventProgram; onClose: () => void }) {
+  const website = programWebsite(program.website);
+  return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-lg">
+      <DialogHeader><DialogTitle className="text-xl">{program.title}</DialogTitle><DialogDescription>{program.type || "Program details"}</DialogDescription></DialogHeader>
+      {program.image && <div className="aspect-video overflow-hidden rounded-xl bg-muted"><EventImage src={program.image} alt={program.title} className="h-full w-full object-cover" /></div>}
+      <div className="space-y-2 text-sm text-muted-foreground">
+        {program.date && <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" />{new Date(`${program.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>}
+        {program.startTime && <p className="flex items-center gap-2"><Clock className="h-4 w-4 shrink-0" />{program.startTime}{program.endTime && ` to ${program.endTime}`}</p>}
+        {program.venue && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{program.venue}</p>}
+      </div>
+      {program.description && <div className="space-y-2"><h3 className="text-sm font-semibold">About this program</h3><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{program.description}</p></div>}
+      {website && <a href={website} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-orange underline">Visit website</a>}
+      <FestivalParticipants value={program.participants} />
+      <Button variant="outline" className="rounded-full" onClick={onClose}>Close program</Button>
+    </DialogContent>
+  </Dialog>;
+}
+
+export function ProgramList({ programs }: { programs: EventProgram[] }) {
+  const [selected, setSelected] = useState<EventProgram | null>(null);
+  if (!programs.length) return null;
+  return <section aria-label="Program" className="space-y-3 border-t border-border pt-4">
+    <h2 className="font-semibold text-foreground">Program</h2>
+    <div className="space-y-2">{programs.map((program) => <button type="button" key={program.id} onClick={() => setSelected(program)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-3 text-left">
+      <span className="flex min-w-0 items-center gap-3">{program.image && <span className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-muted"><EventImage src={program.image} alt="" className="h-full w-full object-cover" /></span>}<span className="min-w-0"><span className="block break-words text-sm font-semibold text-foreground">{program.title}</span><span className="mt-1 block text-xs text-muted-foreground">{[program.type, program.startTime, program.venue].filter(Boolean).join(" · ")}</span></span></span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </button>)}</div>
+    {selected && <ProgramDetails program={selected} onClose={() => setSelected(null)} />}
+  </section>;
+}
+
+export function EventPrograms({ eventId }: { eventId: string }) {
+  const me = useCurrentProfile();
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["event-programs", eventId, me?.id ?? null], staleTime: 0,
+    queryFn: async () => {
+      const { data: event, error } = await supabase.from("events").select("programs,parent_festival_id,festival_activation_section").eq("id", eventId).maybeSingle();
+      if (error) throw error;
+      if (!event) return [];
+      if (!event.parent_festival_id) return eventPrograms(event.programs);
+      const { data: details, error: detailError } = await supabase.from("festival_details").select("performers,experiences,schedule").eq("event_id", event.parent_festival_id).maybeSingle();
+      if (detailError) throw detailError;
+      return activationPrograms(details, eventId, event.festival_activation_section ?? "");
+    },
+  });
+  if (isError) return <div role="alert" className="text-sm text-muted-foreground">Programs could not load. <Button variant="outline" size="sm" onClick={() => void refetch()}>Retry programs</Button></div>;
+  return <ProgramList key={eventId} programs={data ?? []} />;
+}
+
+const blank = (): EventProgram => ({ id: crypto.randomUUID(), title: "", image: "", type: "", date: "", startTime: "", endTime: "", venue: "", description: "", website: "", participants: "" });
+
+export function EventProgramEditor({ value, onChange }: { value: EventProgram[]; onChange: (value: EventProgram[]) => void }) {
+  const [draft, setDraft] = useState<EventProgram | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const set = (key: keyof EventProgram, text: string) => { setDraft((prev) => prev ? { ...prev, [key]: text } : prev); setError(null); };
+  const save = () => {
+    if (!draft) return;
+    const problem = programError(draft);
+    if (problem) { setError(problem); return; }
+    const next = { ...draft, title: draft.title.trim() };
+    onChange(value.some((item) => item.id === next.id) ? value.map((item) => item.id === next.id ? next : item) : [...value, next]);
+    setDraft(null);
+  };
+  return <section aria-label="Edit programs" className="space-y-3 rounded-xl border border-border p-4">
+    <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Program</h2><Button type="button" variant="outline" size="sm" onClick={() => { setError(null); setDraft(blank()); }}><Plus className="h-4 w-4" />Add program</Button></div>
+    <p className="text-xs text-muted-foreground">Add each program separately. Programs are saved when you save the event.</p>
+    {value.map((program) => <div key={program.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border p-3"><p className="break-words text-sm font-medium">{program.title}</p><div className="flex shrink-0 gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`Edit program ${program.title}`} onClick={() => { setError(null); setDraft({ ...program }); }}><Pencil className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Remove program ${program.title}`} onClick={() => onChange(value.filter((item) => item.id !== program.id))}><Trash2 className="h-4 w-4" /></Button></div></div>)}
+    <Dialog open={!!draft} onOpenChange={(open) => { if (!open) setDraft(null); }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-lg">
+        <DialogHeader><DialogTitle>{value.some((item) => item.id === draft?.id) ? "Edit program" : "Add program"}</DialogTitle><DialogDescription>Enter the details for this program.</DialogDescription></DialogHeader>
+        {draft && <div className="space-y-4">
+          <label className="block space-y-1 text-sm font-semibold">Program title <span className="text-destructive">*</span><Input value={draft.title} onChange={(e) => set("title", e.target.value)} placeholder="Name of this program" /></label>
+          <ImagePickerField label="Program photo" value={draft.image} onChange={(v) => set("image", v)} aspect={4 / 3} />
+          <label className="block space-y-1 text-sm font-semibold">Type / category<Input value={draft.type} onChange={(e) => set("type", e.target.value)} placeholder="Performance, workshop, talk" /></label>
+          <label className="block space-y-1 text-sm font-semibold">Program date<Input type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} /></label>
+          <div className="grid grid-cols-2 gap-3"><label className="min-w-0 space-y-1 text-sm font-semibold">Start time<Input type="time" value={draft.startTime} onChange={(e) => set("startTime", e.target.value)} /></label><label className="min-w-0 space-y-1 text-sm font-semibold">End time<Input type="time" value={draft.endTime} onChange={(e) => set("endTime", e.target.value)} /></label></div>
+          <label className="block space-y-1 text-sm font-semibold">Venue / stage<Input value={draft.venue} onChange={(e) => set("venue", e.target.value)} placeholder="Where this program takes place" /></label>
+          <label className="block space-y-1 text-sm font-semibold">Program description<Textarea rows={4} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="What can guests expect?" /></label>
+          <label className="block space-y-1 text-sm font-semibold">Website<Input value={draft.website} onChange={(e) => set("website", e.target.value)} placeholder="https://" /></label>
+          <ArtistField label="Add participant" value={draft.participants} onChange={(v) => set("participants", v)} />
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button><Button type="button" variant="brand" onClick={save}>Save program</Button></div>
+        </div>}
+      </DialogContent>
+    </Dialog>
+  </section>;
+}

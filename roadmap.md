@@ -67,3 +67,7 @@
 - [x] Remove the Posts & Updates section from the Services tab on business pages. Verified on /b/mike: Services & Pricing remains, no Posts & Updates heading or New post button; posts still show under the Posts tab.
 
 
+
+## Current request
+- [x] Add program entry forms to regular and festival event creation/editing.
+- [x] Show clickable Program details above Participants. Twenty-three tests and desktop/mobile preview checks pass for program forms, saved/reopened entries, festival popup/full-event details, ordering and unpublished-event privacy. Checks used a temporary test account, not the owner.

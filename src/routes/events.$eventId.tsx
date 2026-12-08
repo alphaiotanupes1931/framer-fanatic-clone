@@ -1,3 +1,4 @@
+import { EventPrograms } from "@/components/event-programs";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { navigateExternal, openExternalWindow, closeExternalWindow } from "@/lib/external-nav";
 import { useEffect, useState } from "react";
@@ -562,6 +563,7 @@ function EventDetail() {
           </div>
         )}
 
+        <EventPrograms eventId={evt.id} />
         <EventParticipants eventId={evt.id} parentFestivalId={evt.parent_festival_id ?? null} section={evt.festival_activation_section ?? null} userId={me} />
 
         {evt.video_url && <EventVideo path={evt.video_url} />}

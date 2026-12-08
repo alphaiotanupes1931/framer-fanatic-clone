@@ -1,3 +1,5 @@
+import { EventProgramEditor } from "@/components/event-programs";
+import { eventPrograms } from "@/lib/event-programs";
 import { useEffect, useRef, useState } from "react";
 import { VendorBusinessField } from "@/components/festival/vendor-business-field";
 import { ArtistField } from "@/components/festival/artist-field";
@@ -193,7 +195,7 @@ export function ImagePickerField({
 export type FieldSpec = {
   key: string;
   label: string;
-  type?: "text" | "textarea" | "image" | "select" | "business" | "artists";
+  type?: "text" | "textarea" | "image" | "select" | "business" | "artists" | "programs";
   placeholder?: string;
   options?: string[];
   aspect?: number;
@@ -239,6 +241,8 @@ export function ItemEditorDialog({
     try {
       await onSave(form);
       onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save. Your changes are still here.");
     } finally {
       setSaving(false);
     }
@@ -252,7 +256,9 @@ export function ItemEditorDialog({
         </DialogHeader>
         <div className="space-y-4">
           {fields.map((f) =>
-            f.type === "artists" ? (
+            f.type === "programs" ? (
+              <EventProgramEditor key={f.key} value={eventPrograms(form[f.key])} onChange={(v) => set(f.key, JSON.stringify(v))} />
+            ) : f.type === "artists" ? (
               <ArtistField key={f.key} label={f.label} value={form[f.key] ?? ""} onChange={(v) => set(f.key, v)} />
             ) : f.type === "business" ? (
               <VendorBusinessField key={f.key} form={form} onChange={setForm} />

@@ -10,6 +10,8 @@ import { compressImage } from "@/lib/image-compress";
 import { SmartVideo } from "@/components/shared/smart-img";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { ImageCropDialog } from "@/components/image-crop-dialog";
+import { EventProgramEditor } from "@/components/event-programs";
+import { eventPrograms, type EventProgram } from "@/lib/event-programs";
 import { Switch } from "@/components/ui/switch";
 import { useServerFn } from "@tanstack/react-start";
 import { ensureConnectAccount, createConnectOnboardingLink, refreshConnectStatus } from "@/lib/stripe.functions";
@@ -26,7 +28,7 @@ function localNowValue(offsetMinutes = 0) {
 
 export const Route = createFileRoute("/events/new")({
   component: NewEventPage,
-  head: () => ({ meta: [{ title: "Create Event - Planet Baltimore" }] }),
+  head: () => ({ meta: [{ title: "Create Event - Planet Baltimore" }, { name: "description", content: "Create a Baltimore event with programs, photos and registration." }, { property: "og:title", content: "Create Event - Planet Baltimore" }, { property: "og:description", content: "Create a Baltimore event with programs, photos and registration." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   validateSearch: (s: Record<string, unknown>): { org?: string; kind?: "exhibition"; draft?: string } => ({
     ...(typeof s.org === "string" ? { org: s.org } : {}),
     ...(s.kind === "exhibition" ? { kind: "exhibition" as const } : {}),
@@ -96,6 +98,7 @@ function NewEventPage() {
     per_person: "",
     show_tickets_remaining: false,
     gallery_urls: [] as string[],
+    programs: [] as EventProgram[],
   });
 
   // Resume a saved draft (for example after connecting payouts).
@@ -104,7 +107,7 @@ function NewEventPage() {
     const d = getEventDraft(draftId);
     if (!d) return;
     // Older drafts may predate some fields, so keep safe defaults for them.
-    setForm({ ...d.form, gallery_urls: d.form.gallery_urls ?? [], capacity: d.form.capacity ?? "", per_person: d.form.per_person ?? "", show_tickets_remaining: d.form.show_tickets_remaining ?? false });
+    setForm({ ...d.form, programs: eventPrograms(d.form.programs), gallery_urls: d.form.gallery_urls ?? [], capacity: d.form.capacity ?? "", per_person: d.form.per_person ?? "", show_tickets_remaining: d.form.show_tickets_remaining ?? false });
     setStartMode(d.startMode);
     setIsOnline(d.isOnline);
     setPricing(d.pricing);
@@ -386,6 +389,7 @@ function NewEventPage() {
         image_url: form.image_url || null,
         video_url: form.video_url || null,
         gallery_urls: form.gallery_urls,
+        programs: form.programs,
         starts_at: starts,
         ends_at: ends,
         venue_name: isOnline ? null : form.venue_name.trim() || null,
@@ -520,6 +524,8 @@ function NewEventPage() {
           <Field label="Description" optional>
             <RichTextEditor value={form.description} onChange={(v) => set("description", v)} placeholder="Tell people about your event..." minHeight={140} />
           </Field>
+
+          <EventProgramEditor value={form.programs} onChange={(v) => set("programs", v)} />
 
           <Field label="Event Video" optional>
             <VideoPicker

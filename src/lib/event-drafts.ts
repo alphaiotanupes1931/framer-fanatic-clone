@@ -1,3 +1,4 @@
+import type { EventProgram } from "./event-programs";
 // Local event drafts. Lets an organizer step away from the create-event page
 // (for example to connect payouts) without losing anything they typed.
 
@@ -25,6 +26,7 @@ export type EventDraft = {
     per_person: string;
     show_tickets_remaining?: boolean;
     gallery_urls?: string[];
+    programs?: EventProgram[];
   };
 };
 

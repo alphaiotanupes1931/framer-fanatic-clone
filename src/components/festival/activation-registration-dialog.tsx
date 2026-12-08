@@ -1,3 +1,4 @@
+import { EventPrograms } from "@/components/event-programs";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -82,6 +83,7 @@ export function ActivationRegistrationDialog({ item, me, onClose }: { item: Acti
       <DialogHeader><DialogTitle>{item.name}</DialogTitle><DialogDescription>{[item.when || [item.date, item.time].filter(Boolean).join(" · "), item.venue].filter(Boolean).join(" · ") || "Festival activation"}</DialogDescription></DialogHeader>
       {item.image && <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted"><EventImage src={item.image} alt={item.name} className="h-full w-full object-cover" /></div>}
       {item.description && <ExpandableText text={item.description} className="text-sm text-muted-foreground" />}
+      <EventPrograms eventId={item.registration_id} />
       <FestivalArtistLinks value={item.artists ?? ""} className="text-foreground" />
       {registration.isPending ? <p role="status">Loading registration...</p> : registration.isError ? <div className="space-y-3"><p role="alert">Could not load registration.</p><Button variant="outline" onClick={() => void registration.refetch()}>Try again</Button></div> : data && <>
         {!me ? <Button asChild variant="brand"><Link to="/auth" search={{ redirect: `/festivals/${data.event.parent_festival_id}` }}>Sign in to RSVP</Link></Button> : <>
