@@ -173,9 +173,9 @@ function LabeledArea({ label, value, onChange, rows = 3, hint }: { label: string
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
   return (
-    <section className="border-t border-border pt-6">
+    <section id={id} className="scroll-mt-6 border-t border-border pt-6">
       <h3 className="font-display text-lg font-extrabold text-foreground">{title}</h3>
       <div className="mt-3 space-y-4">{children}</div>
     </section>
@@ -387,6 +387,16 @@ export function EditFestivalDialog({
     setTickets((t) => t.filter((x) => x.id !== id));
   };
 
+  const goToStartDate = () => {
+    const section = document.getElementById("festival-date-location");
+    const field = document.getElementById("festival-start-date");
+    section?.scrollIntoView({ behavior: "smooth", block: "start" });
+    field?.focus({ preventScroll: true });
+    window.setTimeout(() => {
+      if (field?.getAttribute("aria-expanded") !== "true") field?.click();
+    }, 350);
+  };
+
   const save = async (publishOverride?: boolean) => {
     const pub = publishOverride ?? published;
     if (publishOverride !== undefined) setPublished(publishOverride);
@@ -395,7 +405,8 @@ export function EditFestivalDialog({
       return;
     }
     if (!ev.starts_at) {
-      toast.error("Pick a start date");
+      goToStartDate();
+      toast.error("Pick a start date", { id: "festival-start-date-required" });
       return;
     }
     setSaving(true);
@@ -565,9 +576,12 @@ export function EditFestivalDialog({
               </div>
             </section>
 
-            <Section title="Date & Location">
+            <Section id="festival-date-location" title="Date & Location">
               <div className="grid gap-4 sm:grid-cols-2">
-                <LabeledInput label="Start date" type="datetime-local" value={ev.starts_at ?? ""} onChange={setEvField("starts_at")} />
+                <label className="block">
+                  <span className="text-xs font-semibold text-muted-foreground">Start date</span>
+                  <DateTimePicker id="festival-start-date" label="Start date" kind="datetime" className="mt-1" value={ev.starts_at ?? ""} onChange={setEvField("starts_at")} />
+                </label>
                 <LabeledInput label="End date" type="datetime-local" value={ev.ends_at ?? ""} onChange={setEvField("ends_at")} />
                 <label className="block space-y-1"><span className="text-xs font-semibold text-muted-foreground">Hours</span><FestivalHoursPicker value={det.hours ?? ""} onChange={setDetField("hours")} /></label>
                 <LabeledInput label="Venue" value={ev.venue_name ?? ""} onChange={setEvField("venue_name")} />

@@ -997,10 +997,6 @@ function FestivalDetailPage() {
 
   const isFree = event.pricing_mode !== "paid" && (!event.price_cents || event.price_cents <= 0);
   const priceLabel = details?.price_label || (isFree ? "Free" : `From $${(event.price_cents / 100).toFixed(0)}`);
-  const tagChips = [event.category, ...(details?.accessibility ?? [])]
-    .filter(Boolean)
-    .map((s) => s!.trim())
-    .filter(Boolean);
   const pageUrl = `${siteUrl()}/festivals/${event.id}`;
   const directionsUrl = event.latitude && event.longitude
     ? `https://www.google.com/maps/dir/?api=1&destination=${event.latitude},${event.longitude}`
@@ -1103,16 +1099,6 @@ function FestivalDetailPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-foreground/75 via-foreground/10 via-[22%] to-transparent to-[52%]" />
             <div className="relative flex min-h-[460px] min-w-0 flex-col justify-end gap-6 px-5 pb-6 pt-20 sm:min-h-[500px] sm:px-8 sm:pb-8 sm:pt-24">
               <div className="min-w-0 max-w-3xl space-y-4 text-background">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
-                    {isFree ? "Free" : "Ticketed"}
-                  </span>
-                  {tagChips.slice(0, 3).map((chip) => (
-                    <span key={chip} className="rounded border border-background/30 bg-foreground/35 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm">
-                      {chip}
-                    </span>
-                  ))}
-                </div>
                 <h1 className="break-words font-display text-3xl font-extrabold leading-tight sm:text-4xl xl:text-5xl">{event.title}</h1>
                 <div className="grid gap-3 text-base text-background/85 sm:flex sm:flex-wrap sm:gap-x-5">
                   <span className="inline-flex min-w-0 items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" />{dateRange(event)}</span>
@@ -1980,13 +1966,23 @@ function EditFestivalBasics({
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  const goToStartDate = () => {
+    const field = document.getElementById("festival-basic-starts");
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.focus({ preventScroll: true });
+    window.setTimeout(() => {
+      if (field?.getAttribute("aria-expanded") !== "true") field?.click();
+    }, 350);
+  };
+
   const save = async () => {
     if (!form.title.trim()) {
       toast.error("Give your festival a title");
       return;
     }
     if (!form.starts_at) {
-      toast.error("Pick a start date and time");
+      goToStartDate();
+      toast.error("Pick a start date and time", { id: "festival-start-date-required" });
       return;
     }
     setSaving(true);
@@ -2039,7 +2035,7 @@ function EditFestivalBasics({
           </label>
           <label className="block">
             <span className="text-xs font-semibold text-muted-foreground">Starts</span>
-            <DateTimePicker label="Starts" kind="datetime" value={form.starts_at} onChange={(value) => setForm((f) => ({ ...f, starts_at: value }))} className="mt-1" />
+            <DateTimePicker id="festival-basic-starts" label="Starts" kind="datetime" value={form.starts_at} onChange={(value) => setForm((f) => ({ ...f, starts_at: value }))} className="mt-1" />
           </label>
           <label className="block">
             <span className="text-xs font-semibold text-muted-foreground">Ends</span>
