@@ -66,7 +66,7 @@ function AboutNav() {
       >
         <div className="flex items-center justify-between px-6 pt-6">
           <div className="flex items-center gap-2">
-            <Img src={pbLogoDark} alt="" width={32} height={32} className="w-8 h-8 rounded-md bg-paper object-contain p-0.5" />
+            <Img src={pbLogoDark} alt="" width={32} height={32} className="w-8 h-8 object-contain" />
             <span className="font-display text-base font-extrabold tracking-tight uppercase">Planet Baltimore</span>
           </div>
           <button onClick={() => setOpen(false)} aria-label="Close menu" className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-paper/40">

@@ -41,7 +41,7 @@ export function AdminShell({
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex w-full max-w-[1120px] items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/admin" className="flex items-center gap-2 font-semibold text-neutral-900">
-            <Img src={pbLogo} alt="Planet Baltimore" className="h-7 w-7 rounded-full bg-background object-contain p-0.5" />
+            <Img src={pbLogo} alt="Planet Baltimore" className="h-7 w-7 object-contain" />
             Planet Baltimore Admin
           </Link>
           {unlocked && (

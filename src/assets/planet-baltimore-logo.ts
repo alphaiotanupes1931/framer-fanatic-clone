@@ -1,5 +1,5 @@
-import festiveLogo from "./festive-planet-baltimore-logo.png.asset.json";
+import planetBaltimoreLogoAsset from "./planet-baltimore-logo.png.asset.json";
 
-const planetBaltimoreLogo = festiveLogo.url;
+const planetBaltimoreLogo = planetBaltimoreLogoAsset.url;
 
 export default planetBaltimoreLogo;

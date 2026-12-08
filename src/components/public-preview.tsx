@@ -32,7 +32,7 @@ export function PublicShell({
       <header className="border-b border-paper/10 sticky top-0 z-40 bg-ink/80 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 min-w-0">
-            <Img src={pbLogoDark} alt="Planet Baltimore" className="w-8 h-8 shrink-0 rounded-md bg-paper object-contain p-0.5" />
+            <Img src={pbLogoDark} alt="Planet Baltimore" className="w-8 h-8 shrink-0 object-contain" />
             <span className="font-display text-base sm:text-lg font-extrabold tracking-tight uppercase truncate hidden sm:inline">Planet Baltimore</span>
           </Link>
           <nav className="hidden md:flex items-center gap-5 text-sm text-paper/80">
