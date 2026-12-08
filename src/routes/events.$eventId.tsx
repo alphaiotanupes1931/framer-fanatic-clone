@@ -23,7 +23,7 @@ import { ShareToUsersDialog } from "@/components/share-to-users-dialog";
 import { FollowOrganizerDialog } from "@/components/tickets/follow-organizer-dialog";
 import { externalShare } from "@/lib/share-preview";
 import { repostEvent } from "@/lib/repost";
-import { SmartAvatarImage, SmartVideo } from "@/components/shared/smart-img";
+import { Img, SmartAvatarImage, SmartVideo } from "@/components/shared/smart-img";
 import { EventSocial } from "@/components/event-social";
 import { RichHtml } from "@/components/rich-html";
 import { getPublicEvent } from "@/lib/events.functions";
@@ -56,7 +56,7 @@ type TicketTier = {
 
 type Host = { id: string; display_name: string | null; username: string | null; avatar_url: string | null };
 type HostPage = { id: string; name: string; slug: string; type: string; avatar_url: string | null };
-type NearbyOrg = { id: string; name: string; slug: string; type: string; subtype: string | null; tagline: string | null; bio: string | null };
+type NearbyOrg = { id: string; name: string; slug: string; type: string; subtype: string | null; tagline: string | null; bio: string | null; banner_url: string | null; avatar_url: string | null };
 type NearbyArtist = { id: string; display_name: string | null; username: string | null; category: string | null; bio: string | null };
 
 const SITE = "https://planetbaltimore.com";
@@ -263,7 +263,7 @@ function EventDetail() {
         const neighborhood = (data as EventRow).neighborhood;
         if (neighborhood) {
           const [orgsRes, artistsRes] = await Promise.all([
-            supabase.from("organizations").select("id,name,slug,type,subtype,tagline,bio").eq("is_public", true).ilike("neighborhood", neighborhood).limit(12),
+            supabase.from("organizations").select("id,name,slug,type,subtype,tagline,bio,banner_url,avatar_url").eq("is_public", true).ilike("neighborhood", neighborhood).limit(12),
             supabase.from("profiles_public").select("id,display_name,username,category,bio").ilike("neighborhood", neighborhood).not("username", "is", null).limit(8),
           ]);
           setNearbyOrgs((orgsRes.data as NearbyOrg[] | null) ?? []);
@@ -769,7 +769,7 @@ function EventDetail() {
         )}
 
         {(nearbyOrgs.length > 0 || nearbyArtists.length > 0) && (
-          <div>
+          <div className="mt-8 border-t-2 border-border pt-24">
             <h2 className="font-semibold text-foreground mb-3">Nearby on Planet Baltimore</h2>
             <div className="space-y-6">
               {nearbyOrgs.length > 0 && (
@@ -777,11 +777,18 @@ function EventDetail() {
                   <h3 className="text-sm font-bold text-foreground mb-3">Nearby Arts Organizations ({nearbyOrgs.length})</h3>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {nearbyOrgs.map((o) => (
-                      <OrgLink key={o.id} type={o.type} slug={o.slug} className="rounded-xl border border-border bg-card p-4 transition hover:border-[#d4580a]">
-                        <div className="text-[11px] font-semibold uppercase" style={{ color: "#d4580a" }}>{(o.subtype || o.type).replaceAll("_", " ")}</div>
-                        <div className="mt-0.5 text-sm font-bold text-foreground">{o.name}</div>
-                        {(o.tagline || o.bio) && <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{stripHtml(o.tagline || o.bio || "")}</p>}
-                        <span className="mt-3 inline-block text-xs font-semibold" style={{ color: "#d4580a" }}>View</span>
+                      <OrgLink key={o.id} type={o.type} slug={o.slug} className="block overflow-hidden rounded-xl border border-border bg-card transition hover:border-[#d4580a]">
+                        {(o.banner_url || o.avatar_url) && (
+                          <div className="aspect-[16/7] w-full overflow-hidden bg-muted">
+                            <Img src={(o.banner_url || o.avatar_url) ?? undefined} bucket="avatars" alt={`${o.name} banner`} className="h-full w-full object-cover" />
+                          </div>
+                        )}
+                        <div className="p-4">
+                          <div className="text-[11px] font-semibold uppercase" style={{ color: "#d4580a" }}>{(o.subtype || o.type).replaceAll("_", " ")}</div>
+                          <div className="mt-0.5 text-sm font-bold text-foreground">{o.name}</div>
+                          {(o.tagline || o.bio) && <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{stripHtml(o.tagline || o.bio || "")}</p>}
+                          <span className="mt-3 inline-block text-xs font-semibold" style={{ color: "#d4580a" }}>View</span>
+                        </div>
                       </OrgLink>
                     ))}
                   </div>

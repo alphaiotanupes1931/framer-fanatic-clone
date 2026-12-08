@@ -364,7 +364,6 @@ function ProgramCard({ item, eventId, festivalIsFree, onOpen, onRegister, iconOn
       <div className="absolute inset-x-0 bottom-0 p-4 text-background">
         <h3 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{item.name}</h3>
         {(item.when || item.venue) && <p className="mt-1 text-xs font-semibold">{[formatTimeText(item.when), item.venue].filter(Boolean).join(" · ")}</p>}
-        {item.description && <ExpandableText text={item.description} previewLines={2} onReadMore={onOpen} className="mt-1 text-xs leading-relaxed text-background/85" />}
         {action.mode === "activation" ? (
           <Button
             onClick={onRegister}
@@ -1096,6 +1095,7 @@ function FestivalDetailPage() {
             ) : (
               <div className="absolute inset-0 bg-primary/10" />
             )}
+            <div className="absolute inset-0 bg-foreground/30" />
             <div className="absolute inset-0 bg-gradient-to-t from-foreground/75 via-foreground/10 via-[22%] to-transparent to-[52%]" />
             <div className="relative flex min-h-[460px] min-w-0 flex-col justify-end gap-6 px-5 pb-6 pt-20 sm:min-h-[500px] sm:px-8 sm:pb-8 sm:pt-24">
               <div className="min-w-0 max-w-3xl space-y-4 text-background">
