@@ -3870,6 +3870,26 @@ export type Database = {
       }
     }
     Views: {
+      browse_videos: {
+        Row: {
+          aspect_ratio: number | null
+          category: string | null
+          created_at: string | null
+          description: string | null
+          featured: boolean | null
+          id: string | null
+          org_slug: string | null
+          org_type: string | null
+          orientation: string | null
+          source: string | null
+          thumbnail_url: string | null
+          title: string | null
+          user_id: string | null
+          video_url: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       profiles_public: {
         Row: {
           avatar_url: string | null

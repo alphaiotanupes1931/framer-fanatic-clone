@@ -1,3 +1,4 @@
+import { orgPath } from "@/lib/org-paths";
 import { siteUrl } from "@/lib/utils";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -37,6 +38,7 @@ type Video = {
   orientation?: string | null;
   aspect_ratio?: number | null;
   author?: { display_name: string | null; username: string | null };
+  source?: string; org_type?: string | null; org_slug?: string | null;
 };
 
 function VideosPage() {
@@ -71,8 +73,8 @@ function VideosSignedIn() {
     staleTime: 60_000,
     queryFn: async ({ pageParam, signal }) => {
     const { from, to } = videoPageRange(pageParam);
-    let request = supabase.from("videos")
-      .select("id,user_id,title,description,video_url,thumbnail_url,featured,created_at,category,orientation,aspect_ratio")
+    let request = (supabase.from("browse_videos" as any) as any)
+      .select("id,source,user_id,title,description,video_url,thumbnail_url,featured,created_at,category,orientation,aspect_ratio,org_type,org_slug")
       .order("created_at", { ascending: sort === "oldest" })
       .order("id", { ascending: sort === "oldest" });
     if (search) request = request.ilike("title", `%${search.replace(/[\\%_]/g, "\\$&")}%`);
@@ -373,7 +375,8 @@ function VideoCard({ v, onChanged }: { v: Video; onChanged?: () => void }) {
     aspectRatio: v.aspect_ratio ?? null,
     probe: isDirect,
   });
-  const canDelete = isAdmin || (!!meId && meId === v.user_id);
+  const native = !v.source || v.source === "video";
+  const canDelete = native && (isAdmin || (!!meId && meId === v.user_id));
   const remove = async (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
     if (!window.confirm("Delete this video? This cannot be undone.")) return;
@@ -386,7 +389,7 @@ function VideoCard({ v, onChanged }: { v: Video; onChanged?: () => void }) {
   if (deleted) return null;
   return (
     <>
-    <Link to="/videos/$id" params={{ id: v.id }} className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white block">
+    <Link {...(videoLink(v) as any)} className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white block">
       <div className={`relative ${orientationClass(orientation)} bg-white overflow-hidden`}>
         {poster ? (
           <Img src={poster} alt={v.title} className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
@@ -410,7 +413,7 @@ function VideoCard({ v, onChanged }: { v: Video; onChanged?: () => void }) {
             <Trash2 className="h-4 w-4" />
           </button>
         )}
-        {isAdmin && orientation !== "portrait" && (
+        {native && isAdmin && orientation !== "portrait" && (
           <button
             onClick={async (e) => {
               e.preventDefault(); e.stopPropagation();
@@ -428,7 +431,7 @@ function VideoCard({ v, onChanged }: { v: Video; onChanged?: () => void }) {
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="rounded-full bg-white/30 p-4 backdrop-blur group-hover:bg-white/50"><Play className="h-6 w-6 fill-white text-white" /></div>
         </div>
-        <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5">
+        {native && <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5">
           <button
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShareOpen(true); }}
             aria-label="Share in app"
@@ -456,7 +459,7 @@ function VideoCard({ v, onChanged }: { v: Video; onChanged?: () => void }) {
           >
             <Bookmark className={`h-4 w-4 ${saved ? "fill-white" : ""}`} />
           </button>
-        </div>
+        </div>}
       </div>
       <div className="p-4">
         <div className="text-sm font-semibold">{v.author?.display_name || v.author?.username || "Anonymous"}</div>
@@ -464,13 +467,18 @@ function VideoCard({ v, onChanged }: { v: Video; onChanged?: () => void }) {
         <p className="mt-2 line-clamp-2 text-sm text-neutral-700">{v.title}</p>
       </div>
     </Link>
-    <ShareToUsersDialog
+    {native && <ShareToUsersDialog
       open={shareOpen}
       onClose={() => setShareOpen(false)}
       url={shareUrl}
       title={v.title}
       preview={{ type: "video", id: v.id, url: shareUrl, title: v.title, excerpt: v.description, image: poster, author: v.author?.display_name || v.author?.username }}
-    />
+    />}
     </>
   );
+}
+function videoLink(v: Video) {
+  if (v.source === "post") return { to: "/posts/$postId", params: { postId: v.id } };
+  if ((v.source === "page_video" || v.source === "page_post") && v.org_slug) return { to: orgPath(v.org_type, v.org_slug) };
+  return { to: "/videos/$id", params: { id: v.id } };
 }
