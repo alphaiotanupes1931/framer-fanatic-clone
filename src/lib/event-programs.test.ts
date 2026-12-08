@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activationPrograms, eventPrograms, programError, programWebsite } from "./event-programs";
+import { activationPrograms, activationWebsite, eventPrograms, programError, programWebsite } from "./event-programs";
 const program = { id: "a", title: "Opening talk", image: "", type: "Talk", date: "2026-12-12", startTime: "10:00", endTime: "11:00", venue: "Hall", description: "Details", website: "", participants: "" };
 describe("event programs", () => {
   it("keeps any number of separate programs with all details", () => {
@@ -15,4 +15,17 @@ describe("event programs", () => {
   });
   it("handles older events and malformed arrays without inventing programs", () => { expect(eventPrograms(null)).toEqual([]); expect(eventPrograms("broken")).toEqual([]); expect(eventPrograms([null, { name: "Vendor" }])).toEqual([]); });
   it("allows only safe website links", () => { expect(programWebsite("example.com")).toBe("https://example.com/"); expect(programWebsite("javascript:alert(1)")).toBeNull(); expect(programError({ ...program, website: "javascript:alert(1)" })).toBe("Enter a valid http or https website."); });
+  it("links the website of the registration-matched festival event in every section", () => {
+    for (const section of ["performers", "experiences", "schedule"]) {
+      const details = { [section]: [{ registration_id: "one", name: "Same", website: " example.com/details " }, { registration_id: "two", name: "Same", website: "https://other.example.com" }] };
+      expect(activationWebsite(details, "one", section)).toBe("https://example.com/details");
+      expect(activationWebsite(details, "missing", section)).toBeNull();
+    }
+  });
+  it("omits empty, invalid and older festival event website values", () => {
+    for (const website of [undefined, "", "javascript:alert(1)", "not a website"])
+      expect(activationWebsite({ performers: [{ registration_id: "one", website }] }, "one", "performers")).toBeNull();
+    expect(activationWebsite(null, "one", "performers")).toBeNull();
+    expect(activationWebsite({ vendors: [{ registration_id: "one", website: "example.com" }] }, "one", "vendors")).toBeNull();
+  });
 });

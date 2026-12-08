@@ -38,3 +38,11 @@ export function activationPrograms(details: unknown, eventId: string, section: s
   const item = items.find((entry) => entry && typeof entry === "object" && entry.registration_id === eventId);
   return eventPrograms(item?.programs);
 }
+
+export function activationWebsite(details: unknown, eventId: string, section: string): string | null {
+  if (!details || typeof details !== "object" || !["performers", "experiences", "schedule"].includes(section)) return null;
+  const items = (details as Record<string, unknown>)[section];
+  if (!Array.isArray(items)) return null;
+  const item = items.find((entry) => entry && typeof entry === "object" && entry.registration_id === eventId);
+  return typeof item?.website === "string" ? programWebsite(item.website.trim()) : null;
+}

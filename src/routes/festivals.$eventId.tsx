@@ -162,6 +162,7 @@ type NearbyArtist = {
 };
 
 type ProgramItem = {
+  website: string;
   programs: string;
   artists: string;
   registration_id: string;
@@ -176,6 +177,7 @@ type ProgramItem = {
 
 type Experience = ProgramItem;
 type ScheduleItem = {
+  website: string;
   programs: string;
   artists: string;
   registration_id: string;
@@ -209,6 +211,7 @@ const PROGRAM_FIELDS: FieldSpec[] = [
   { key: "when", label: "Date and time", type: "date-range" },
   { key: "venue", label: "Venue or stage", placeholder: "Main Stage" },
   { key: "description", label: "Description", type: "textarea" },
+  { key: "website", label: "Website", type: "url", placeholder: "https://yourwebsite.com" },
   { key: "price", label: "Admission label", placeholder: "Free, RSVP or $25" },
   { key: "programs", label: "Program", type: "programs" },
   { key: "artists", label: "Add participant", type: "artists" },
@@ -220,6 +223,7 @@ const SCHEDULE_FIELDS: FieldSpec[] = [
   { key: "date", label: "Date", type: "date" },
   { key: "time", label: "Time", type: "time" },
   { key: "venue", label: "Venue or stage", placeholder: "Patriot Plaza" },
+  { key: "website", label: "Website", type: "url", placeholder: "https://yourwebsite.com" },
   { key: "type", label: "Type", placeholder: "Performance, workshop, parade" },
   { key: "price", label: "Admission label", placeholder: "Free or $10" },
   { key: "programs", label: "Program", type: "programs" },
@@ -327,6 +331,7 @@ function asProgramItems(v: unknown): ProgramItem[] {
     .filter((x) => x && typeof x.name === "string" && x.name.trim())
     .map((x) => ({
       name: String(x.name).trim(),
+      website: (x.website ?? "").trim(),
       registration_id: x.registration_id ?? "",
       programs: x.programs ?? "[]",
       artists: x.artists ?? "",
@@ -485,6 +490,7 @@ function asSchedule(v: unknown): ScheduleItem[] {
     .filter((x) => x && (typeof x.name === "string" || typeof x.label === "string"))
     .map((x) => ({
       name: (x.name ?? x.detail ?? x.label ?? "").trim(),
+      website: (x.website ?? "").trim(),
       registration_id: x.registration_id ?? "",
       date: (x.date ?? "").trim(),
       time: (x.time ?? x.label ?? "").trim(),
@@ -859,6 +865,7 @@ function FestivalDetailPage() {
         id: hasStandaloneRegistration(program) ? program.registration_id : event.id,
         title: program.name,
         description: program.description || null,
+        website: program.website,
         image_url: program.image || null,
         starts_at: program.when ? null : event.starts_at,
         dateLabel: program.when,

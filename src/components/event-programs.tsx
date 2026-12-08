@@ -3,7 +3,7 @@ import { useCurrentProfile } from "@/components/app-layout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { eventPrograms, activationPrograms, programError, programWebsite, type EventProgram } from "@/lib/event-programs";
+import { eventPrograms, activationPrograms, activationWebsite, programError, programWebsite, type EventProgram } from "@/lib/event-programs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ImagePickerField } from "@/components/festival/festival-editing";
 import { ArtistField, FestivalParticipants } from "@/components/festival/artist-field";
 import { EventImage } from "@/components/event-image";
-import { CalendarDays, Clock, MapPin, ChevronRight, Plus, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, Clock, MapPin, ChevronRight, Plus, Pencil, Trash2, Globe, ExternalLink } from "lucide-react";
 
 function ProgramDetails({ program, onClose }: { program: EventProgram; onClose: () => void }) {
   const website = programWebsite(program.website);
@@ -44,22 +44,31 @@ export function ProgramList({ programs }: { programs: EventProgram[] }) {
   </section>;
 }
 
-export function EventPrograms({ eventId }: { eventId: string }) {
+export function EventPrograms({ eventId, website: previewWebsite }: { eventId: string; website?: string | undefined }) {
   const me = useCurrentProfile();
   const { data, isError, refetch } = useQuery({
-    queryKey: ["event-programs", eventId, me?.id ?? null], staleTime: 0,
+    queryKey: ["event-programs", eventId, me?.id ?? null, "with-website"], staleTime: 0,
     queryFn: async () => {
       const { data: event, error } = await supabase.from("events").select("programs,parent_festival_id,festival_activation_section").eq("id", eventId).maybeSingle();
       if (error) throw error;
-      if (!event) return [];
-      if (!event.parent_festival_id) return eventPrograms(event.programs);
+      if (!event) return { programs: [], website: null };
+      if (!event.parent_festival_id) return { programs: eventPrograms(event.programs), website: null };
       const { data: details, error: detailError } = await supabase.from("festival_details").select("performers,experiences,schedule").eq("event_id", event.parent_festival_id).maybeSingle();
       if (detailError) throw detailError;
-      return activationPrograms(details, eventId, event.festival_activation_section ?? "");
+      return {
+        programs: activationPrograms(details, eventId, event.festival_activation_section ?? ""),
+        website: activationWebsite(details, eventId, event.festival_activation_section ?? ""),
+      };
     },
   });
+  const website = previewWebsite === undefined ? data?.website : programWebsite(previewWebsite.trim());
   if (isError) return <div role="alert" className="text-sm text-muted-foreground">Programs could not load. <Button variant="outline" size="sm" onClick={() => void refetch()}>Retry programs</Button></div>;
-  return <ProgramList key={eventId} programs={data ?? []} />;
+  return <>
+    {website && <a href={website} target="_blank" rel="noopener noreferrer" className="flex w-fit max-w-full items-center gap-2 text-sm font-semibold text-orange underline underline-offset-4">
+      <Globe className="h-4 w-4 shrink-0" /><span className="min-w-0 break-all">{new URL(website).hostname.replace(/^www\./, "")}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" />
+    </a>}
+    <ProgramList key={eventId} programs={data?.programs ?? []} />
+  </>;
 }
 
 const blank = (): EventProgram => ({ id: crypto.randomUUID(), title: "", image: "", type: "", date: "", startTime: "", endTime: "", venue: "", description: "", website: "", participants: "" });

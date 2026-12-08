@@ -1,6 +1,6 @@
 import { DateTimePicker, FestivalDateTimePicker } from "@/components/shared/date-time-picker";
 import { EventProgramEditor } from "@/components/event-programs";
-import { eventPrograms } from "@/lib/event-programs";
+import { eventPrograms, programWebsite } from "@/lib/event-programs";
 import { useEffect, useRef, useState } from "react";
 import { VendorBusinessField } from "@/components/festival/vendor-business-field";
 import { ArtistField } from "@/components/festival/artist-field";
@@ -196,7 +196,7 @@ export function ImagePickerField({
 export type FieldSpec = {
   key: string;
   label: string;
-  type?: "text" | "textarea" | "image" | "select" | "business" | "artists" | "programs" | "date" | "time" | "datetime" | "date-range";
+  type?: "text" | "url" | "textarea" | "image" | "select" | "business" | "artists" | "programs" | "date" | "time" | "datetime" | "date-range";
   placeholder?: string;
   options?: string[];
   aspect?: number;
@@ -238,6 +238,12 @@ export function ItemEditorDialog({
   const set = (key: string, v: string) => setForm((f) => ({ ...f, [key]: v }));
 
   const submit = async () => {
+    for (const field of fields) {
+      if (field.type === "url" && form[field.key]?.trim() && !programWebsite((form[field.key] ?? "").trim())) {
+        toast.error("Enter a valid website address.");
+        return;
+      }
+    }
     setSaving(true);
     try {
       await onSave(form);
@@ -298,6 +304,7 @@ export function ItemEditorDialog({
                 ) : (
                   <Input
                     className="mt-1"
+                    inputMode={f.type === "url" ? "url" : undefined}
                     value={form[f.key] ?? ""}
                     placeholder={f.placeholder}
                     onChange={(e) => set(f.key, e.target.value)}

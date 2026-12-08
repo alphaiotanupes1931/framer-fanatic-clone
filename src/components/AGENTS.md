@@ -1,5 +1,6 @@
 # Component rules
 
 - Event programs use the shared editor/viewer and events.programs for standalone events; festival activations store string-encoded program arrays on their existing parent JSON item and resolve strictly by registration ID, preserving ticket synchronization and existing access policies.
+- Festival activation websites stay on the parent JSON item and resolve through the shared program/details query by registration ID; validate HTTP(S) links before showing them so preview and full-page links agree without extra reads or schema changes.
 
 - All date/time entry uses shared/date-time-picker.tsx, preserving date-only and local datetime strings; legacy festival labels remain untouched until an explicit Apply action, so picker changes cannot silently rewrite schedules.
