@@ -1,7 +1,7 @@
 import { orgPath } from "@/lib/org-paths";
 import { siteUrl } from "@/lib/utils";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { uniqueVideos, videoPage, videoPageRange } from "@/lib/video-pagination";
 import { prefetchImageUrls } from "@/components/smart-image";
@@ -79,7 +79,7 @@ function VideosSignedIn() {
       .order("id", { ascending: sort === "oldest" });
     if (search) request = request.ilike("title", `%${search.replace(/[\\%_]/g, "\\$&")}%`);
     if (cat !== "All") request = request.eq("category", cat);
-    if (shape === "portrait") request = request.eq("orientation", "portrait");
+    if (shape === "portrait") request = request.or("orientation.is.null,orientation.eq.portrait");
     if (shape === "landscape") request = request.or("orientation.is.null,orientation.neq.portrait");
     const { data, error } = await request.range(from, to).abortSignal(signal);
     if (error) throw error;
@@ -141,7 +141,11 @@ function VideosSignedIn() {
     }
   };
 
-  const filtered = vids;
+  // Videos without a saved shape are measured by their card, then sorted here.
+  const [detected, setDetected] = useState<Record<string, string>>({});
+  const onShape = useCallback((id: string, o: string) => setDetected((d) => (d[id] === o ? d : { ...d, [id]: o })), []);
+  const filtered = vids.map((v) => (v.orientation || !detected[v.id] ? v : { ...v, orientation: detected[v.id] }))
+    .filter((v) => shape === "all" || !shape || (shape === "portrait" ? v.orientation === "portrait" : v.orientation !== "portrait"));
   // Only landscape videos can be featured; a portrait video that was featured
   // before this rule existed falls back into the portrait grid.
   const featured = filtered.filter((v) => v.featured && v.orientation !== "portrait");
@@ -208,7 +212,7 @@ function VideosSignedIn() {
           <section>
             <h2 className="mb-3 flex items-center gap-2 text-sm font-bold"><Star className="h-4 w-4 fill-yellow-400 text-yellow-400" /> Featured Videos</h2>
             <div className="grid gap-5 sm:grid-cols-2 lazy-grid">
-              {featured.map((v) => <VideoCard key={v.id} v={v} onChanged={load} />)}
+              {featured.map((v) => <VideoCard key={v.id} v={v} onChanged={load} onShape={onShape} />)}
             </div>
           </section>
         )}
@@ -244,7 +248,7 @@ function VideosSignedIn() {
                 <div>
                   <h2 className="mb-3 text-sm font-bold">Landscape</h2>
                   <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lazy-grid">
-                    {landscapeRest.map((v) => <VideoCard key={v.id} v={v} onChanged={load} />)}
+                    {landscapeRest.map((v) => <VideoCard key={v.id} v={v} onChanged={load} onShape={onShape} />)}
                   </div>
                 </div>
               )}
@@ -252,7 +256,7 @@ function VideosSignedIn() {
                 <div>
                   <h2 className="mb-3 text-sm font-bold">Portrait</h2>
                   <div className="grid gap-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 lazy-grid">
-                    {portraitRest.map((v) => <VideoCard key={v.id} v={v} onChanged={load} />)}
+                    {portraitRest.map((v) => <VideoCard key={v.id} v={v} onChanged={load} onShape={onShape} />)}
                   </div>
                 </div>
               )}
@@ -337,7 +341,7 @@ function VideosSignedIn() {
   );
 }
 
-function VideoCard({ v, onChanged }: { v: Video; onChanged?: () => void }) {
+function VideoCard({ v, onChanged, onShape }: { v: Video; onChanged?: () => void; onShape?: (id: string, o: string) => void }) {
   const { isAdmin } = useUserRole();
   const [saved, setSaved] = useState(false);
   const [meId, setMeId] = useState<string | null>(null);
@@ -375,6 +379,17 @@ function VideoCard({ v, onChanged }: { v: Video; onChanged?: () => void }) {
     aspectRatio: v.aspect_ratio ?? null,
     probe: isDirect,
   });
+  const reported = useRef(false);
+  useEffect(() => {
+    if (v.orientation || !isDirect || reported.current) return;
+    // Wait for the real probe result (the hook starts at "landscape").
+    const t = setTimeout(() => {
+      reported.current = true;
+      onShape?.(v.id, orientation);
+      void (supabase.rpc as any)("record_video_shape", { p_url: url, p_orientation: orientation });
+    }, orientation === "landscape" ? 4000 : 0);
+    return () => clearTimeout(t);
+  }, [orientation, v.orientation, v.id, isDirect, url, onShape]);
   const native = !v.source || v.source === "video";
   const canDelete = native && (isAdmin || (!!meId && meId === v.user_id));
   const remove = async (e: React.MouseEvent) => {

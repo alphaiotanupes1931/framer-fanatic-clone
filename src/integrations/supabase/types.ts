@@ -3819,6 +3819,25 @@ export type Database = {
           },
         ]
       }
+      video_shapes: {
+        Row: {
+          created_at: string
+          media_key: string
+          orientation: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          media_key: string
+          orientation: string
+        }
+        Update: {
+          created_at?: string
+          media_key?: string
+          orientation?: string
+        }
+        Relationships: []
+      }
       videos: {
         Row: {
           aspect_ratio: number | null
@@ -4394,6 +4413,10 @@ export type Database = {
         }[]
       }
       record_invite_click: { Args: { _token: string }; Returns: string }
+      record_video_shape: {
+        Args: { p_orientation: string; p_url: string }
+        Returns: undefined
+      }
       referral_network_stats: {
         Args: { _user_id: string }
         Returns: {
@@ -4513,6 +4536,7 @@ export type Database = {
           venue_name: string
         }[]
       }
+      video_media_key: { Args: { u: string }; Returns: string }
     }
     Enums: {
       app_role: "attendee" | "artist" | "admin" | "resident" | "visitor"
