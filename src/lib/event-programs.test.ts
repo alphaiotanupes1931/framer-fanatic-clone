@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activationPrograms, activationWebsite, eventPrograms, programError, programWebsite } from "./event-programs";
+import { activationPrograms, activationWebsite, eventPrograms, programError, programPriceCents, programWebsite } from "./event-programs";
 const program = { id: "a", title: "Opening talk", image: "", type: "Talk", date: "2026-12-12", startTime: "10:00", endTime: "11:00", venue: "Hall", description: "Details", website: "", participants: "", capacity: "" };
 describe("event programs", () => {
   it("keeps any number of separate programs with all details", () => {
@@ -8,6 +8,17 @@ describe("event programs", () => {
   });
   it("requires a program title", () => { expect(programError({ ...program, title: " " })).toBe("Enter an activation title."); expect(programError(program)).toBeNull(); });
   it("requires an end time after the start when both are supplied", () => { expect(programError({ ...program, endTime: "09:00" })).toBe("End time must be after the start time."); expect(programError({ ...program, endTime: "" })).toBeNull(); });
+  it("accepts free and paid activation RSVP prices in dollars", () => {
+    for (const [price, cents] of [["", 0], ["0", 0], ["5", 500], ["5.25", 525], ["20", 2000]] as const) {
+      expect(programPriceCents(price)).toBe(cents);
+      expect(programError({ ...program, price })).toBeNull();
+    }
+    expect(programPriceCents(undefined)).toBe(0);
+    for (const price of ["-1", "1.234", "abc", "100001"]) {
+      expect(programPriceCents(price)).toBeNull();
+      expect(programError({ ...program, price })).toBe("Enter a price from $0 to $100,000, or leave it blank for free.");
+    }
+  });
   it("allows unlimited RSVPs or a positive per-activation capacity", () => {
     expect(programError(program)).toBeNull();
     expect(programError({ ...program, capacity: "25" })).toBeNull();

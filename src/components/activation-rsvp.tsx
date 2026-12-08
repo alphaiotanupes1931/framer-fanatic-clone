@@ -7,6 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/components/app-layout";
 import { Button } from "@/components/ui/button";
 import { titleCase } from "@/lib/utils";
+import { createTicketCheckout } from "@/lib/stripe.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { closeExternalWindow, navigateExternal, openExternalWindow } from "@/lib/external-nav";
 
 type ActivationStatus = {
   count: number;
@@ -16,9 +19,11 @@ type ActivationStatus = {
   owner: boolean;
 };
 
-export function ActivationRsvp({ eventId, activationId, title }: { eventId: string; activationId: string; title: string }) {
+export function ActivationRsvp({ eventId, activationId, title, priceCents = 0 }: { eventId: string; activationId: string; title: string; priceCents?: number }) {
   const me = useCurrentProfile();
   const [busy, setBusy] = useState(false);
+  const checkout = useServerFn(createTicketCheckout);
+  const price = `$${(priceCents / 100).toFixed(2).replace(/\.00$/, "")}`;
   const status = useQuery({
     queryKey: ["activation-rsvp", eventId, activationId, me?.id ?? null],
     queryFn: async () => {
@@ -52,13 +57,21 @@ export function ActivationRsvp({ eventId, activationId, title }: { eventId: stri
   const reserve = async () => {
     if (!me) return;
     setBusy(true);
+    const external = priceCents > 0 ? openExternalWindow() : null;
     try {
+      if (priceCents > 0) {
+        const { url } = await checkout({ data: { eventId, activationId, quantity: 1, returnOrigin: window.location.origin } });
+        if (!url) throw new Error("Ticket checkout could not be opened.");
+        navigateExternal(url, external);
+        return;
+      }
       const { error } = await supabase.rpc("rsvp_event_activation", { _event_id: eventId, _activation_id: activationId });
       if (error) throw error;
       await status.refetch();
       if (current?.owner) await attendees.refetch();
       toast.success(`RSVP confirmed for ${title}. Your ticket is in My Tickets.`);
     } catch (error) {
+      closeExternalWindow(external);
       toast.error((error as { message?: string })?.message || "Could not save your activation RSVP.");
     } finally {
       setBusy(false);
@@ -66,9 +79,22 @@ export function ActivationRsvp({ eventId, activationId, title }: { eventId: stri
   };
 
   const cancel = async () => {
-    if (!me) return;
+    if (!me || priceCents > 0) return;
     setBusy(true);
     try {
+      const { data: existingTickets, error: ticketError } = await supabase
+        .from("tickets")
+        .select("buyer_total_cents")
+        .eq("event_id", eventId)
+        .eq("activation_id", activationId)
+        .eq("buyer_id", me.id)
+        .not("status", "in", "(cancelled,refunded,failed)")
+        .limit(1);
+      if (ticketError) throw ticketError;
+      if (existingTickets?.some((ticket) => ticket.buyer_total_cents > 0)) {
+        toast.error("For a paid-ticket cancellation or refund, contact the event host.");
+        return;
+      }
       const { error } = await supabase
         .from("activation_rsvps")
         .delete()
@@ -100,14 +126,15 @@ export function ActivationRsvp({ eventId, activationId, title }: { eventId: stri
       <div>
         <h3 className="text-sm font-semibold text-foreground">Activation RSVP</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          {current.capacity === null ? `${current.count} attending` : `${current.count} of ${current.capacity} spots filled`}
+          {priceCents > 0 ? `${price} per person · ` : ""}{current.capacity === null ? `${current.count} attending` : `${current.count} of ${current.capacity} spots filled`}
         </p>
       </div>
       {!me ? <Button asChild variant="brand" size="sm"><Link to="/auth" search={{ redirect: `/events/${eventId}` }}>Sign in to RSVP</Link></Button>
-        : current.rsvped ? <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1 text-sm font-semibold text-foreground"><Check className="h-4 w-4" /> You’re going</span><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void cancel()}>Cancel RSVP</Button></div>
-        : <Button type="button" variant="brand" size="sm" disabled={busy || full} onClick={() => void reserve()}>{busy ? "Saving…" : full ? "Activation full" : "RSVP to activation"}</Button>}
+        : current.rsvped ? <div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1 text-sm font-semibold text-foreground"><Check className="h-4 w-4" /> You’re going</span>{priceCents > 0 ? <Button asChild variant="outline" size="sm"><Link to="/profile" search={{ tab: "My Tickets" }}>View ticket</Link></Button> : <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void cancel()}>Cancel RSVP</Button>}</div>
+        : <Button type="button" variant="brand" size="sm" disabled={busy || full} onClick={() => void reserve()}>{busy ? (priceCents > 0 ? "Opening checkout…" : "Saving…") : full ? "Activation full" : priceCents > 0 ? `Get activation ticket · ${price}` : "RSVP to activation"}</Button>}
     </div>
     {full && <p className="text-xs text-muted-foreground">This activation has reached its capacity.</p>}
+    {current.rsvped && priceCents > 0 && <p className="text-xs text-muted-foreground">For a paid-ticket cancellation or refund, contact the event host.</p>}
     {current.owner && <div className="border-t border-border pt-3">
       <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Users className="h-4 w-4" /> Attendee list</h4>
       {attendees.isPending ? <p className="mt-2 text-xs text-muted-foreground">Loading attendees…</p>

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { orgPath } from "@/lib/org-paths";
 import { patronAmountForInterval } from "@/lib/patron";
+import { programPriceCents, type EventProgram } from "@/lib/event-programs";
 
 /** Create (or reuse) a Stripe Express connected account for the signed-in artist. */
 export const ensureConnectAccount = createServerFn({ method: "POST" })
@@ -168,6 +169,7 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
       returnOrigin: z.string().url(),
       quantity: z.number().int().min(1).max(100).default(1),
       ticketTypeId: z.string().uuid().optional(),
+      activationId: z.string().min(1).max(200).optional(),
     }).parse(d),
   )
   .handler(async ({ context, data }) => {
@@ -175,6 +177,7 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
     const { getStripe, getPayoutAccount, priceBreakdown, checkoutLineItems, CHECKOUT_BRANDING, getSellerDetails, sellerBlurb, refreshChargesEnabled } =
       await import("./stripe.server");
     const stripe = getStripe();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: event, error: evErr } = await supabase
       .from("events")
@@ -183,10 +186,35 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (evErr || !event) throw new Error("Event not found");
-    if (event.is_published === false) throw new Error("Event is not on sale");
 
-    // Overall event capacity: total tickets that can exist before the event sells out.
-    if (event.capacity && event.capacity > 0) {
+    let activation: EventProgram | null = null;
+    let activationPriceCents = 0;
+    if (data.activationId) {
+      if (data.ticketTypeId) throw new Error("Choose either event admission or an activation ticket.");
+      if (data.quantity !== 1) throw new Error("Activation RSVPs are issued one ticket per person.");
+      const { data: rawStatus, error: statusError } = await supabase.rpc("activation_rsvp_status", {
+        _event_id: event.id,
+        _activation_id: data.activationId,
+      });
+      const activationStatus = rawStatus as unknown as { remaining: number | null } | null;
+      if (statusError || !activationStatus) throw new Error(statusError?.message || "This activation is not available.");
+      if (activationStatus.remaining === 0) throw new Error("This activation is at capacity.");
+      const { data: rawDefinition, error: definitionError } = await supabaseAdmin.rpc("event_activation_definition", {
+        _event_id: event.id,
+        _activation_id: data.activationId,
+      });
+      activation = rawDefinition as unknown as EventProgram | null;
+      if (definitionError || !activation) throw new Error("Activation not found.");
+      const parsedPrice = programPriceCents(activation.price);
+      if (parsedPrice === null) throw new Error("This activation's ticket price is invalid. Please contact the organizer.");
+      activationPriceCents = parsedPrice;
+      if (activationPriceCents === 0) throw new Error("This is a free activation - no purchase needed.");
+    } else if (event.is_published === false) {
+      throw new Error("Event is not on sale");
+    }
+
+    // Activation capacities are independent of the event's general admission.
+    if (!activation && event.capacity && event.capacity > 0) {
       const { data: cap } = await supabase.rpc("event_capacity_status", { _event_id: event.id });
       const remaining = Array.isArray(cap) ? (cap[0]?.remaining ?? null) : null;
       if (remaining !== null) {
@@ -236,7 +264,7 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
 
     // Event-level per-person limit (used when the event has no tiers): counts
     // every ticket this buyer already holds for this event.
-    if (!tier && event.max_tickets_per_buyer) {
+    if (!tier && !activation && event.max_tickets_per_buyer) {
       const { count: owned } = await supabase
         .from("tickets")
         .select("id", { count: "exact", head: true })
@@ -253,7 +281,7 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
     }
 
 
-    const unitPriceCents = tier ? tier.price_cents : (event.price_cents ?? 0);
+    const unitPriceCents = activation ? activationPriceCents : tier ? tier.price_cents : (event.price_cents ?? 0);
     if (!unitPriceCents || unitPriceCents <= 0) {
       throw new Error("This is a free ticket - no purchase needed.");
     }
@@ -283,6 +311,7 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
     const seller = await getSellerDetails(artist.stripe_account_id);
     const sellerName = seller?.businessName || artist.display_name || artist.username || "the organizer";
     const sellerLine = sellerBlurb(seller, artist.display_name || artist.username || "the organizer");
+    const checkoutImage = [activation?.image, event.image_url].find((value) => value && /^https:\/\//.test(value));
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
@@ -295,9 +324,9 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
       },
       line_items: [
         ...checkoutLineItems(breakdown, {
-          name: `${tier ? `${tier.name} - ${event.title}` : `Ticket: ${event.title}`}${qty > 1 ? ` x${qty}` : ""}`,
+          name: activation ? `${activation.title} - ${event.title}` : `${tier ? `${tier.name} - ${event.title}` : `Ticket: ${event.title}`}${qty > 1 ? ` x${qty}` : ""}`,
           description: `${event.title} · Sold by ${sellerName} via Planet Baltimore`,
-          images: event.image_url ? [event.image_url] : undefined,
+          images: checkoutImage ? [checkoutImage] : undefined,
         }),
         ...(shippingCents > 0
           ? [{
@@ -329,6 +358,8 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
         kind: "ticket",
         quantity: String(qty),
         ticket_type_id: tier?.id ?? "",
+        activation_id: activation?.id ?? "",
+        ticket_type_name: activation?.title ?? tier?.name ?? "",
         shipping_cents: String(shippingCents),
         artist_net_cents: String(breakdown.artistNetCents),
         platform_tax_cents: String(breakdown.platformTaxCents),
@@ -340,7 +371,6 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
     // Pre-create one pending ticket row per seat. Buyers have no insert rights
     // on tickets (they may only read their own), so this write must go through
     // the admin client after the caller has been authenticated above.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Order-level totals split across seats; any remainder lands on the first row.
     const split = (total: number, i: number) => Math.floor(total / qty) + (i === 0 ? total % qty : 0);
     const rows = Array.from({ length: qty }, (_, i) => ({
@@ -353,7 +383,8 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
       platform_tax_cents: split(breakdown.platformTaxCents, i),
       stripe_fee_cents: split(breakdown.stripeFeeCents, i),
       ticket_type_id: tier?.id ?? null,
-      ticket_type_name: tier?.name ?? null,
+      ticket_type_name: activation?.title ?? tier?.name ?? null,
+      activation_id: activation?.id ?? null,
       status: "pending",
     }));
     const { error: ticketErr } = await supabaseAdmin.from("tickets").insert(rows);
@@ -943,6 +974,8 @@ export const reconcileMyTickets = createServerFn({ method: "POST" })
           platform_tax_cents: split(platformTax, i),
           stripe_fee_cents: split(stripeFee, i),
           ticket_type_id: meta['ticket_type_id'] || null,
+          ticket_type_name: meta['ticket_type_name'] || null,
+          activation_id: meta['activation_id'] || null,
           status: "paid",
         }));
         const { data: inserted, error: insertErr } = await supabaseAdmin

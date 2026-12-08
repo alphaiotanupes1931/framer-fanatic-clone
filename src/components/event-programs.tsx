@@ -5,7 +5,7 @@ import { useCurrentProfile } from "@/components/app-layout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { eventPrograms, activationPrograms, activationWebsite, programError, programWebsite, type EventProgram } from "@/lib/event-programs";
+import { eventPrograms, activationPrograms, activationWebsite, programError, programPriceCents, programWebsite, type EventProgram } from "@/lib/event-programs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,7 +33,7 @@ function ProgramDetails({ eventId, program, onClose }: { eventId: string; progra
       {program.description && <div className="space-y-2 border-t border-border pt-4"><h3 className="text-sm font-semibold text-foreground">About this activation</h3><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{program.description}</p></div>}
       {website && <a href={website} target="_blank" rel="noopener noreferrer" className="w-fit break-all text-sm font-semibold text-orange underline underline-offset-4">Visit website</a>}
       <FestivalParticipants value={program.participants} />
-      <ActivationRsvp eventId={eventId} activationId={program.id} title={program.title} />
+      <ActivationRsvp eventId={eventId} activationId={program.id} title={program.title} priceCents={programPriceCents(program.price) ?? 0} />
       <Button variant="outline" className="w-full rounded-full sm:w-auto" onClick={onClose}>Close activation</Button>
     </DialogContent>
   </Dialog>;
@@ -78,7 +78,7 @@ export function EventPrograms({ eventId, website: previewWebsite }: { eventId: s
   </>;
 }
 
-const blank = (): EventProgram => ({ id: crypto.randomUUID(), title: "", image: "", type: "", date: "", startTime: "", endTime: "", venue: "", description: "", website: "", participants: "", capacity: "" });
+const blank = (): EventProgram => ({ id: crypto.randomUUID(), title: "", image: "", type: "", date: "", startTime: "", endTime: "", venue: "", description: "", website: "", participants: "", capacity: "", price: "" });
 
 export function EventProgramEditor({ value, onChange }: { value: EventProgram[]; onChange: (value: EventProgram[]) => void }) {
   const [draft, setDraft] = useState<EventProgram | null>(null);
@@ -88,7 +88,7 @@ export function EventProgramEditor({ value, onChange }: { value: EventProgram[];
     if (!draft) return;
     const problem = programError(draft);
     if (problem) { setError(problem); return; }
-    const next = { ...draft, title: draft.title.trim(), capacity: draft.capacity.trim() };
+    const next = { ...draft, title: draft.title.trim(), capacity: draft.capacity.trim(), price: (draft.price ?? "").trim() };
     onChange(value.some((item) => item.id === next.id) ? value.map((item) => item.id === next.id ? next : item) : [...value, next]);
     setDraft(null);
   };
@@ -108,7 +108,10 @@ export function EventProgramEditor({ value, onChange }: { value: EventProgram[];
           <label className="block space-y-1 text-sm font-semibold">Venue / stage<Input value={draft.venue} onChange={(e) => set("venue", e.target.value)} placeholder="Where this activation takes place" /></label>
           <label className="block space-y-1 text-sm font-semibold">Activation description<Textarea rows={4} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="What can guests expect?" /></label>
           <label className="block space-y-1 text-sm font-semibold">Website<Input value={draft.website} onChange={(e) => set("website", e.target.value)} placeholder="https://" /></label>
-          <label className="block space-y-1 text-sm font-semibold">RSVP capacity (optional)<Input type="number" min={1} max={100000} step={1} value={draft.capacity} onChange={(e) => set("capacity", e.target.value)} placeholder="Unlimited" /><span className="block text-xs font-normal text-muted-foreground">Each activation has its own RSVP list. Leave blank for unlimited spots.</span></label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block space-y-1 text-sm font-semibold">RSVP capacity (optional)<Input type="number" min={1} max={100000} step={1} value={draft.capacity} onChange={(e) => set("capacity", e.target.value)} placeholder="Unlimited" /><span className="block text-xs font-normal text-muted-foreground">Leave blank for unlimited spots.</span></label>
+            <label className="block space-y-1 text-sm font-semibold">RSVP price (optional)<div className="relative"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span><Input aria-label="RSVP price in dollars" className="pl-7" type="number" min={0} max={100000} step="0.01" inputMode="decimal" value={draft.price ?? ""} onChange={(e) => set("price", e.target.value)} placeholder="0.00" /></div><span className="block text-xs font-normal text-muted-foreground">Leave blank or enter 0 for free. Paid RSVPs use ticket checkout.</span></label>
+          </div>
           <ArtistField label="Add participant" value={draft.participants} onChange={(v) => set("participants", v)} />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button><Button type="button" variant="brand" onClick={save}>Save activation</Button></div>

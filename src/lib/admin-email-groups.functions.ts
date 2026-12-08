@@ -81,24 +81,32 @@ export const sendEmailBlast = createServerFn({ method: "POST" })
     ].slice(0, 5000);
     if (recipients.length === 0) throw new Error("No recipients selected");
 
-    const { sendInternalEmail } = await import("./email-internal.server");
+    const { sendAdminBroadcast } = await import("./admin-broadcast.server");
     const blastId = crypto.randomUUID();
     let sent = 0;
     let skipped = 0;
+    const failures: string[] = [];
     for (let i = 0; i < recipients.length; i += 6) {
       const chunk = recipients.slice(i, i + 6);
       const results = await Promise.all(
         chunk.map((to) =>
-          sendInternalEmail({
-            templateName: "admin-broadcast",
+          sendAdminBroadcast({
             recipientEmail: to,
+            subject,
+            message,
             idempotencyKey: `blast-${blastId}-${to}`,
-            templateData: { subject, message },
-          }).catch(() => ({ sent: false })),
+          }).catch(() => ({ sent: false, reason: "The email could not be sent" })),
         ),
       );
-      for (const r of results) r.sent ? sent++ : skipped++;
+      for (const result of results) {
+        if (result.sent) sent++;
+        else {
+          skipped++;
+          if (result.reason && !failures.includes(result.reason)) failures.push(result.reason);
+        }
+      }
     }
+    if (sent === 0 && failures.length) throw new Error(failures[0]);
     return { ok: true as const, sent, skipped };
   });
 

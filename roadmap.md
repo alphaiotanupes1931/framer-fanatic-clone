@@ -1,6 +1,9 @@
 # Roadmap
 
 ## In progress
+- [x] Kept the original festival cover gradient with no separate tint and visually checked the current festival.
+- [x] Routed admin email blasts through the existing dedicated Resend sender with unsubscribe/suppression handling. A single test to the owner's own address was accepted; no site users were contacted.
+- [x] Added optional per-activation RSVP prices, paid checkout, paid-ticket RSVP synchronization and My Tickets integration. Eleven focused tests passed; $5 checkout handoff, free-RSVP bypass prevention, paid ticket/RSVP syncing, refund release and $0 free RSVP were verified with a temporary event that was removed. No real payment was completed.
 - [x] Apply the supplied festive logo throughout navigation, sign-in, admin, tickets, watermarks and browser icons, and prevent activation artwork and details from overlapping on mobile. Verified the CDN logo and favicon load, original logo colors remain intact, and the exact activation has separated photo, details and description on desktop and mobile with no overflow or page errors. Attendee lists remain restricted to organizers and authorized managers.
 - [x] Fix activation RSVP availability for organizers and published festivals, issue profile tickets for activation RSVPs, and restore the original festival cover gradient without the extra tint. Twenty focused tests passed; regular, festival and nested activation RSVPs appeared in My Tickets, ticket details showed the activation name, and My Tickets cancellation released the activation spot. Temporary test events and RSVPs were removed.
 - [x] Batch UPDATES (preview only): unified Invite Friends with Referral Network dialog/link/points; verified independent festival activation RSVPs already work without rebuilding; changed Festival Headliners cards to show only the ticket icon; added owner/admin Public view toggle to business pages.

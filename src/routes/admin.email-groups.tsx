@@ -86,7 +86,7 @@ function EmailGroupsPage() {
       const res = await sendEmailBlast({
         data: { adminToken: getAdminToken(), subject, message, recipients: sendable.map((r) => r.email) },
       });
-      toast.success(`Queued ${res.sent} emails${res.skipped ? `, ${res.skipped} skipped` : ""}`);
+      toast.success(`Sent ${res.sent} ${res.sent === 1 ? "email" : "emails"}${res.skipped ? `, ${res.skipped} skipped` : ""}`);
       setSubject("");
       setMessage("");
     } catch (e) {
@@ -149,7 +149,7 @@ function EmailGroupsPage() {
                 <p className="font-semibold text-neutral-800">How sending works</p>
                 <p className="mt-1">
                   Emails start going out right away, with no hourly wait. Each one counts toward the 50,000 monthly limit shown on the Overview page.
-                  {" "}You can close this page after pressing Send. Addresses that blocked our emails are skipped.
+                  {" "}Keep this page open until sending finishes. Addresses that blocked or unsubscribed from our emails are skipped.
                 </p>
               </div>
             </section>
