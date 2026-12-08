@@ -30,3 +30,14 @@ export function festivalArtistPath(artist: FestivalArtist): string {
 export function addFestivalArtist(value: string, artist: FestivalArtist): string {
   return JSON.stringify(festivalArtists(JSON.stringify([...festivalArtists(value), artist])));
 }
+
+/** Read only the activation's own tags, never another item with the same name. */
+export function activationParticipants(details: unknown, eventId: string, section: string): string {
+  if (!details || typeof details !== "object" || !["performers", "experiences", "schedule"].includes(section)) return "";
+  const items: unknown = (details as Record<string, unknown>)[section];
+  if (!Array.isArray(items)) return "";
+  const item: unknown = items.find((value: unknown) => value && typeof value === "object" && (value as Record<string, unknown>)['registration_id'] === eventId);
+  if (!item || typeof item !== "object") return "";
+  const artists = (item as Record<string, unknown>)['artists'];
+  return typeof artists === "string" ? artists : "";
+}

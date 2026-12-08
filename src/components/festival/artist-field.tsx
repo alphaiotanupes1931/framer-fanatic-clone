@@ -44,14 +44,22 @@ function ParticipantAvatar({ participant }: { participant: FestivalArtist }) {
   </Avatar>;
 }
 
-export function FestivalArtistLinks({ value, className = "" }: { value: string; className?: string }) {
+export function FestivalArtistLinks({ value, className = "", expanded = false }: { value: string; className?: string; expanded?: boolean }) {
   const participants = useParticipants(value);
   if (!participants.length) return null;
-  return <div className={`relative z-20 mt-3 flex max-h-28 flex-wrap gap-2 overflow-y-auto text-sm ${className}`}>
+  return <div className={`relative z-20 mt-3 flex flex-wrap gap-2 text-sm ${expanded ? "" : "max-h-28 overflow-y-auto"} ${className}`}>
     {participants.map((person) => <Link key={`${person.kind}:${person.id}`} to={festivalArtistPath(person)} className="inline-flex max-w-full items-center gap-2 rounded-full border border-current/20 py-1 pl-1 pr-3 font-semibold" onClick={(event) => event.stopPropagation()}>
-      <ParticipantAvatar participant={person} /><span className="min-w-0 truncate">{person.name}</span>
+      <ParticipantAvatar participant={person} /><span className={`min-w-0 ${expanded ? "break-words py-1" : "truncate"}`}>{person.name}</span>
     </Link>)}
   </div>;
+}
+
+export function FestivalParticipants({ value }: { value: string }) {
+  if (!festivalArtists(value).length) return null;
+  return <section aria-label="Participants" className="border-t border-border pt-4">
+    <h2 className="text-sm font-semibold text-foreground">Participants</h2>
+    <FestivalArtistLinks value={value} className="text-foreground" expanded />
+  </section>;
 }
 
 export function ArtistField({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {

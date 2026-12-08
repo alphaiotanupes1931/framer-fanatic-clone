@@ -32,6 +32,7 @@ import { isPaidEvent } from "@/lib/event-pricing";
 import { ensureLiveSession } from "@/lib/session-health";
 import { setPostAuthRedirect } from "@/lib/pending-join";
 import { OrgLink } from "@/components/org/org-link";
+import { EventParticipants } from "@/components/festival/event-participants";
 
 type EventRow = {
   id: string; user_id: string; title: string; description: string | null;
@@ -41,6 +42,8 @@ type EventRow = {
   neighborhood: string | null; video_url: string | null; gallery_urls: string[] | null;
   pricing_mode?: string | null; donations_enabled?: boolean | null;
   show_tickets_remaining?: boolean;
+  parent_festival_id?: string | null;
+  festival_activation_section?: string | null;
 };
 
 type TicketTier = {
@@ -558,6 +561,8 @@ function EventDetail() {
             )}
           </div>
         )}
+
+        <EventParticipants eventId={evt.id} parentFestivalId={evt.parent_festival_id ?? null} section={evt.festival_activation_section ?? null} userId={me} />
 
         {evt.video_url && <EventVideo path={evt.video_url} />}
 

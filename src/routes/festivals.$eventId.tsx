@@ -856,6 +856,7 @@ function FestivalDetailPage() {
         id: hasStandaloneRegistration(program) ? program.registration_id : event.id,
         title: program.name,
         description: program.description || null,
+        participants: program.artists,
         image_url: program.image || null,
         starts_at: program.when ? null : event.starts_at,
         dateLabel: program.when,

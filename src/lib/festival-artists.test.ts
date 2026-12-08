@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addFestivalArtist, festivalArtistPath, festivalArtists, type FestivalArtist } from "./festival-artists";
+import { activationParticipants, addFestivalArtist, festivalArtistPath, festivalArtists, type FestivalArtist } from "./festival-artists";
 
 const artist: FestivalArtist = { id: "artist-1", kind: "profile", name: "ainsley burrows", handle: "ainsley" };
 describe("festival artist tags", () => {
@@ -34,5 +34,18 @@ describe("festival artist tags", () => {
   it("does not turn manually typed text or unsafe URLs into artist hyperlinks", () => {
     expect(festivalArtists("@ainsley")).toEqual([]);
     expect(festivalArtists(JSON.stringify([{ ...artist, handle: "https://example.com" }]))).toEqual([]);
+  });
+  it("shows only participants assigned to the opened activation and section", () => {
+    const tags = addFestivalArtist("", artist);
+    const details = { experiences: [{ registration_id: "one", name: "Same name", artists: tags }, { registration_id: "two", name: "Same name", artists: "[]" }] };
+    expect(activationParticipants(details, "one", "experiences")).toBe(tags);
+    expect(activationParticipants(details, "two", "experiences")).toBe("[]");
+    expect(activationParticipants(details, "one", "performers")).toBe("");
+    expect(activationParticipants(details, "missing", "experiences")).toBe("");
+  });
+  it("omits participants for missing or malformed activation data", () => {
+    expect(activationParticipants(null, "one", "experiences")).toBe("");
+    expect(activationParticipants({ experiences: "not a list" }, "one", "experiences")).toBe("");
+    expect(activationParticipants({ experiences: [{ registration_id: "one", artists: {} }] }, "one", "experiences")).toBe("");
   });
 });
