@@ -1189,7 +1189,7 @@ function FestivalDetailPage() {
               )}
 
               {(vendors.length > 0 || food.length > 0) && (
-                <div className="grid gap-6 border-t border-border pt-8 sm:grid-cols-2">
+                <div className="grid gap-6 border-t-2 border-border pt-8 sm:grid-cols-2">
                   <ListColumn title="Vendors" items={vendors} {...(showCreatorTools ? { onEdit: () => scrollTo("vendors") } : {})} />
                   <ListColumn title="Food + Drink" items={food} {...(showCreatorTools ? { onEdit: () => scrollTo("food") } : {})} />
                 </div>
@@ -1744,13 +1744,9 @@ function FestivalDetailPage() {
           <>
             <div
               aria-hidden
-              className="mt-12 h-px w-full"
-              style={{
-                background:
-                  "linear-gradient(90deg, transparent, var(--border) 20%, color-mix(in oklab, var(--orange) 40%, transparent) 50%, var(--border) 80%, transparent)",
-              }}
+              className="mt-12 w-full border-t-2 border-border"
             />
-            <section className="mt-8 scroll-mt-24">
+            <section className="mt-[320px] scroll-mt-24">
               <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><MapPin className="h-5 w-5" /> Nearby on Planet Baltimore</h2>
             <div className="mt-6 space-y-7">
               {data!.nearby.length > 0 && <div><h3 className="mb-3 flex items-center gap-2 text-base font-bold text-foreground"><Sparkles className="h-4 w-4" /> Nearby Arts Organizations <span className="text-xs font-normal text-muted-foreground">({data!.nearby.length})</span></h3><div className="flex gap-3 overflow-x-auto pb-2">{data!.nearby.map((o) => <NearbyCard key={o.id} href={orgPath(o.type, o.slug)} image={o.banner_url || o.avatar_url} label={o.subtype || o.type} title={o.name} description={stripHtml(o.tagline || o.bio)} />)}</div></div>}
