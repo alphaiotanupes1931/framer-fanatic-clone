@@ -622,8 +622,8 @@ function Tab({ id, label, active, onClick }: { id: string; label: string; active
 function GlanceRow({ label, value }: { label: string; value: string }) {
   if (!value.trim()) return null;
   return (
-    <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 border-b border-border py-2.5 last:border-0">
-      <div className="text-sm text-muted-foreground">{label}</div>
+    <div className="grid grid-cols-[108px_minmax(0,1fr)] gap-3 border-b border-border py-2.5 last:border-0">
+      <div className="whitespace-nowrap text-sm text-muted-foreground">{label}</div>
       <ExpandableText text={value} className="text-right text-sm font-medium text-foreground" />
     </div>
   );
@@ -1702,8 +1702,8 @@ function FestivalDetailPage() {
                 <GlanceRow label="Pet Policy" value={details?.pet_policy || ""} />
                 <GlanceRow label="Capacity" value={event.capacity ? `${event.capacity}` : ""} />
                 {details?.website && (
-                  <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 border-t border-border py-2.5">
-                    <div className="text-sm text-muted-foreground">Website</div>
+                  <div className="grid grid-cols-[108px_minmax(0,1fr)] gap-3 border-t border-border py-2.5">
+                    <div className="whitespace-nowrap text-sm text-muted-foreground">Website</div>
                     <a
                       href={details.website}
                       target="_blank"
