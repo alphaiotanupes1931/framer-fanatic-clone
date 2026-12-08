@@ -17,6 +17,11 @@ export function hasStandaloneRegistration(item: Pick<ActivationRegistration, "pr
   return Boolean(item.registration_id) && activationAdmission(item.price) !== null;
 }
 
+/** Preview identity is independent of whether admission uses the activation or parent festival. */
+export function activationPreviewEventId(item: Pick<ActivationRegistration, "registration_id">, festivalEventId: string): string {
+  return item.registration_id || festivalEventId;
+}
+
 export function activationCardAction(
   item: Pick<ActivationRegistration, "price" | "registration_id">,
   festivalIsFree: boolean,

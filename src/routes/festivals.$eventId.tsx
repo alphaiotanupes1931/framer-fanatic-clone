@@ -61,7 +61,7 @@ import { EditableList, ImagePickerField, uploadFestivalImage, type FieldSpec } f
 import { EditFestivalDialog } from "@/components/festival/edit-festival-dialog";
 import { ActivationRegistrationDialog } from "@/components/festival/activation-registration-dialog";
 import { FestivalFollowButton } from "@/components/festival/festival-follow-button";
-import { activationCardAction, hasStandaloneRegistration, type ActivationRegistration } from "@/lib/festival-registration";
+import { activationCardAction, activationPreviewEventId, type ActivationRegistration } from "@/lib/festival-registration";
 import { eventPrograms } from "@/lib/event-programs";
 import { formatTimeText, scheduleRange as parseScheduleRange } from "@/lib/date-time-picker";
 import { matchesKeywords } from "@/lib/keyword-search";
@@ -866,7 +866,7 @@ function FestivalDetailPage() {
     if (!event) return;
     setEventPreview({
       list: list.map((program) => ({
-        id: hasStandaloneRegistration(program) ? program.registration_id : event.id,
+        id: activationPreviewEventId(program, event.id),
         title: program.name,
         description: program.description || null,
         website: program.website,

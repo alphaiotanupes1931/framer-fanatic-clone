@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activationAdmission, activationAction, activationCardAction, activationTicketName, activationTicketQueryKey, aggregatePromoterEventSales, hasStandaloneRegistration } from "./festival-registration";
+import { activationAdmission, activationAction, activationCardAction, activationPreviewEventId, activationTicketName, activationTicketQueryKey, aggregatePromoterEventSales, hasStandaloneRegistration } from "./festival-registration";
 
 describe("independent activation registration", () => {
   it("keeps free activations free even when the festival charges admission", () => {
@@ -21,6 +21,10 @@ describe("independent activation registration", () => {
     expect(activationCardAction({ price: "Free with admission", registration_id: "child-1" }, true)).toEqual({ mode: "festival", label: "Free with admission", isFree: false });
     expect(activationCardAction({ price: "Free", registration_id: "" }, false)).toEqual({ mode: "festival", label: "Free", isFree: true });
     expect(hasStandaloneRegistration({ price: "", registration_id: "child-1" })).toBe(false);
+  });
+  it("uses the activation's saved ID for previews even when admission falls back to the festival", () => {
+    expect(activationPreviewEventId({ registration_id: "child-1" }, "festival-1")).toBe("child-1");
+    expect(activationPreviewEventId({ registration_id: "" }, "festival-1")).toBe("festival-1");
   });
   it("uses standalone activation registration when registration_id and a clear price exist", () => {
     expect(activationCardAction({ price: "Free", registration_id: "child-1" }, false)).toEqual({ mode: "activation", label: "RSVP", isFree: true });
