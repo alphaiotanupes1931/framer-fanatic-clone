@@ -53,7 +53,7 @@ export function FestivalFollowButton({ eventId, creatorId, me, size = "sm", clas
     }
     await queryClient.invalidateQueries({ queryKey: ["festival-follow", eventId, me] });
     invalidateConnections();
-    toast.success(following ? "Unfollowed this festival" : "Following this festival and its organizer");
+    toast.success(following ? "Unfollowed this festival" : "Following this event");
   };
 
   return (

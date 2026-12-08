@@ -1,0 +1,1 @@
+DROP TRIGGER IF EXISTS festival_follow_organizer_trigger ON public.festival_follows;

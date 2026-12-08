@@ -603,6 +603,13 @@
       "when": 1796699324515,
       "tag": "0085_festival_follower_organizer_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796741681181,
+      "tag": "0086_festival_follow_event_only",
+      "breakpoints": true
     }
   ]
 }
