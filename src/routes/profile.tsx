@@ -45,6 +45,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { OrgLink } from "@/components/org/org-link";
 import { PageQrCodeButton } from "@/components/shared/page-qr-code";
 import { dateClockLabel } from "@/lib/date-time-picker";
+import { activationTicketName } from "@/lib/festival-registration";
 
 export const Route = createFileRoute("/profile")({
   component: ProfilePage,
@@ -1521,7 +1522,7 @@ function PurchaseConfirmation({ sessionId, onClose }: { sessionId?: string; onCl
 function MyTicketsTab() {
 
   type TicketRow = {
-    id: string; status: string; buyer_total_cents: number; event_id: string;
+    id: string; status: string; buyer_total_cents: number; event_id: string; activation_id: string | null; ticket_type_name: string | null;
     events: { title: string; starts_at: string; location: string | null; venue_name: string | null } | null;
   };
   const [tickets, setTickets] = useState<TicketRow[]>([]);
@@ -1546,7 +1547,7 @@ function MyTicketsTab() {
       // Showing them keeps a fresh purchase visible instead of appearing lost.
       const { data } = await supabase
         .from("tickets")
-        .select("id, status, buyer_total_cents, event_id, created_at, events(title, starts_at, location, venue_name)")
+        .select("id, status, buyer_total_cents, event_id, created_at, activation_id, ticket_type_name, events(title, starts_at, location, venue_name)")
         .eq("buyer_id", uid)
         .in("status", ["paid", "pending"])
         .order("created_at", { ascending: false });
@@ -1617,7 +1618,7 @@ function MyTicketsTab() {
   );
 }
 
-function TicketStub({ t, seat, pending, onCancelled }: { t: { id: string; buyer_total_cents: number; events: { title: string; starts_at: string; location: string | null; venue_name: string | null } | null }; seat?: string | null; pending?: boolean; onCancelled?: () => void }) {
+function TicketStub({ t, seat, pending, onCancelled }: { t: { id: string; buyer_total_cents: number; activation_id: string | null; ticket_type_name: string | null; events: { title: string; starts_at: string; location: string | null; venue_name: string | null } | null }; seat?: string | null; pending?: boolean; onCancelled?: () => void }) {
   const when = t.events ? new Date(t.events.starts_at) : null;
   const [cancelling, setCancelling] = useState(false);
   const isFreeRsvp = (t.buyer_total_cents ?? 0) === 0;
@@ -1659,6 +1660,7 @@ function TicketStub({ t, seat, pending, onCancelled }: { t: { id: string; buyer_
           <h3 className="mt-2.5 line-clamp-2 text-[19px] font-semibold leading-snug tracking-tight">
             {t.events?.title ?? "Event"}
           </h3>
+          {activationTicketName(t) && <p className="mt-1 text-sm font-medium text-white/70">{activationTicketName(t)}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-white/70">
             <span className="rounded-full bg-white/[0.07] px-2.5 py-1">
               {when?.toLocaleDateString(undefined, { month: "short", day: "numeric" })}

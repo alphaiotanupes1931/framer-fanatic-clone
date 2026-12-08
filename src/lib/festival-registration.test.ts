@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activationAdmission, activationAction, activationCardAction, activationTicketQueryKey, aggregatePromoterEventSales, hasStandaloneRegistration } from "./festival-registration";
+import { activationAdmission, activationAction, activationCardAction, activationTicketName, activationTicketQueryKey, aggregatePromoterEventSales, hasStandaloneRegistration } from "./festival-registration";
 
 describe("independent activation registration", () => {
   it("keeps free activations free even when the festival charges admission", () => {
@@ -27,6 +27,10 @@ describe("independent activation registration", () => {
     expect(activationCardAction({ price: "RSVP", registration_id: "child-1" }, false)).toEqual({ mode: "activation", label: "RSVP", isFree: true });
     expect(activationCardAction({ price: "$25", registration_id: "child-1" }, true)).toEqual({ mode: "activation", label: "Get tickets · $25.00", isFree: false });
     expect(hasStandaloneRegistration({ price: "$25", registration_id: "child-1" })).toBe(true);
+  });
+  it("shows the activation name only on activation tickets", () => {
+    expect(activationTicketName({ activation_id: "workshop", ticket_type_name: "Printmaking Workshop" })).toBe("Printmaking Workshop");
+    expect(activationTicketName({ activation_id: null, ticket_type_name: "Early Bird" })).toBeNull();
   });
   it("never shares attendee cache between separate activations", () => {
     expect(activationTicketQueryKey("ainsley", "attendee", 0)).not.toEqual(activationTicketQueryKey("laurielle", "attendee", 0));

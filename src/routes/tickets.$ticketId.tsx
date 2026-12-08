@@ -16,6 +16,7 @@ import { TicketVerifyView } from "@/components/tickets/ticket-verify-view";
 import { emailMyCancellation } from "@/lib/tickets.functions";
 import pbLogoWhite from "@/assets/pb-logo-white.png";
 import { dateClockLabel } from "@/lib/date-time-picker";
+import { activationTicketName } from "@/lib/festival-registration";
 
 export const Route = createFileRoute("/tickets/$ticketId")({
   component: TicketDetailPage,
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/tickets/$ticketId")({
 
 type TicketDetail = {
   id: string; status: string; buyer_total_cents: number; artist_net_cents: number;
-  buyer_id: string; created_at: string;
+  buyer_id: string; created_at: string; activation_id: string | null; ticket_type_name: string | null;
   events: { id: string; title: string; starts_at: string; ends_at: string | null; location: string | null; venue_name: string | null; address: string | null; image_url: string | null } | null;
 };
 
@@ -50,7 +51,7 @@ function TicketDetailPage() {
 
   useEffect(() => {
     supabase.from("tickets")
-      .select("id,status,buyer_total_cents,artist_net_cents,buyer_id,created_at,events(id,title,starts_at,ends_at,location,venue_name,address,image_url)")
+      .select("id,status,buyer_total_cents,artist_net_cents,buyer_id,created_at,activation_id,ticket_type_name,events(id,title,starts_at,ends_at,location,venue_name,address,image_url)")
       .eq("id", ticketId)
       .maybeSingle()
       .then(({ data }) => setT((data as TicketDetail | null) ?? null));
@@ -223,7 +224,7 @@ function TicketDetailPage() {
             </div>
             <div className="rounded-2xl bg-white/[0.06] p-3.5">
               <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-white/40">Section</div>
-              <div className="font-semibold">General Admission</div>
+              <div className="font-semibold">{activationTicketName(t) ?? "General Admission"}</div>
               <div className="text-xs text-white/60">Admit One</div>
             </div>
             <div className="col-span-2 rounded-2xl bg-white/[0.06] p-3.5">

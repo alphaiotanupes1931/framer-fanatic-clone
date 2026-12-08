@@ -575,6 +575,13 @@
       "when": 1796695027637,
       "tag": "0081_activation_rsvps",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796697200016,
+      "tag": "0082_activation_rsvp_tickets",
+      "breakpoints": true
     }
   ]
 }

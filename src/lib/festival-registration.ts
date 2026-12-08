@@ -42,6 +42,10 @@ export function activationTicketQueryKey(eventId: string, userId: string | null,
   return ["festival-activation-registration", eventId, userId, page] as const;
 }
 
+export function activationTicketName(ticket: { activation_id: string | null; ticket_type_name: string | null }): string | null {
+  return ticket.activation_id ? ticket.ticket_type_name : null;
+}
+
 export type PromoterEventRecord = {
   id: string;
   title: string;

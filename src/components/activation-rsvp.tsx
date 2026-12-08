@@ -57,7 +57,7 @@ export function ActivationRsvp({ eventId, activationId, title }: { eventId: stri
       if (error) throw error;
       await status.refetch();
       if (current?.owner) await attendees.refetch();
-      toast.success(`RSVP confirmed for ${title}`);
+      toast.success(`RSVP confirmed for ${title}. Your ticket is in My Tickets.`);
     } catch (error) {
       toast.error((error as { message?: string })?.message || "Could not save your activation RSVP.");
     } finally {

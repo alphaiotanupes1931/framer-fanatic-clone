@@ -3640,6 +3640,7 @@ export type Database = {
       }
       tickets: {
         Row: {
+          activation_id: string | null
           artist_id: string
           artist_net_cents: number
           buyer_id: string | null
@@ -3666,6 +3667,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activation_id?: string | null
           artist_id: string
           artist_net_cents: number
           buyer_id?: string | null
@@ -3691,6 +3693,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          activation_id?: string | null
           artist_id?: string
           artist_net_cents?: number
           buyer_id?: string | null
