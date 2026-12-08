@@ -61,6 +61,9 @@ import { EditableList, ImagePickerField, uploadFestivalImage, type FieldSpec } f
 import { EditFestivalDialog } from "@/components/festival/edit-festival-dialog";
 import { ActivationRegistrationDialog } from "@/components/festival/activation-registration-dialog";
 import { activationCardAction, hasStandaloneRegistration, type ActivationRegistration } from "@/lib/festival-registration";
+import { eventPrograms } from "@/lib/event-programs";
+import { formatTimeText } from "@/lib/date-time-picker";
+import { matchesKeywords } from "@/lib/keyword-search";
 
 
 export const Route = createFileRoute("/festivals/$eventId")({
@@ -360,7 +363,7 @@ function ProgramCard({ item, eventId, festivalIsFree, onOpen, onRegister, iconOn
       <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/45 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-4 text-background">
         <h3 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{item.name}</h3>
-        {(item.when || item.venue) && <p className="mt-1 text-xs font-semibold">{[item.when, item.venue].filter(Boolean).join(" · ")}</p>}
+        {(item.when || item.venue) && <p className="mt-1 text-xs font-semibold">{[formatTimeText(item.when), item.venue].filter(Boolean).join(" · ")}</p>}
         {item.description && <ExpandableText text={item.description} previewLines={2} onReadMore={onOpen} className="mt-1 text-xs leading-relaxed text-background/85" />}
         {action.mode === "activation" ? (
           <Button
@@ -428,7 +431,7 @@ function PerformerCard({ item, event, festivalIsFree, onRegister }: { item: Prog
         {(item.when || item.venue) && (
           <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
             <CalendarDays className="h-4 w-4 shrink-0" />
-            {[item.when, item.venue].filter(Boolean).join(" · ")}
+            {[formatTimeText(item.when), item.venue].filter(Boolean).join(" · ")}
           </p>
         )}
         {item.description && <ExpandableText text={item.description} className="mt-2 text-sm leading-relaxed text-muted-foreground" />}
@@ -523,7 +526,7 @@ function ScheduleRow({
   const action = activationCardAction(item, festivalIsFree);
   return (
     <article className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-[58px_minmax(0,1fr)_auto] sm:items-start">
-      <div className="text-sm font-extrabold text-orange">{item.time}</div>
+      <div className="text-sm font-extrabold text-orange">{formatTimeText(item.time)}</div>
       <div className="flex min-w-0 gap-3">
         {item.image && (
           <Img src={item.image} alt={item.name} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
@@ -915,7 +918,9 @@ function FestivalDetailPage() {
   const [activeTab, setActiveTab] = useState("overview");
   const [scheduleRange, setScheduleRange] = useState("all");
   const [scheduleDate, setScheduleDate] = useState("all");
-  const [scheduleQuery, setScheduleQuery] = useState("");
+  const [tabQueries, setTabQueries] = useState<Record<string, string>>({});
+  const activeQuery = tabQueries[activeTab] ?? "";
+  const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? "this tab";
   const [updateType, setUpdateType] = useState("Announcement");
   const [updateBody, setUpdateBody] = useState("");
   const [updateImage, setUpdateImage] = useState<string | null>(null);
@@ -927,11 +932,8 @@ function FestivalDetailPage() {
   );
   const visibleSchedule = useMemo(() => {
     const now = new Date();
-    const q = scheduleQuery.trim().toLowerCase();
     return schedule.filter((item) => {
-      if (q && ![item.name, item.venue, item.type, item.description].some((v) => (v ?? "").toLowerCase().includes(q))) {
-        return false;
-      }
+      if (!matchesKeywords(activeQuery, item, eventPrograms(item.programs))) return false;
       if (scheduleDate !== "all" && festivalScheduleDateKey(item.date) !== scheduleDate) return false;
       if (scheduleRange === "all" || !item.date) return true;
       const date = parseFestivalScheduleDate(item.date);
@@ -940,7 +942,18 @@ function FestivalDetailPage() {
       const day = date.getDay();
       return day === 0 || day === 6;
     });
-  }, [schedule, scheduleDate, scheduleRange, scheduleQuery]);
+  }, [schedule, scheduleDate, scheduleRange, activeQuery]);
+
+  const programMatches = (item: ProgramItem) => matchesKeywords(activeQuery, item, eventPrograms(item.programs));
+  const visibleHeadliners = headliners.filter(programMatches);
+  const visibleExperiences = experiences.filter(programMatches);
+  const visibleVendors = vendors.filter((item) => matchesKeywords(activeQuery, item));
+  const visibleFood = food.filter((item) => matchesKeywords(activeQuery, item));
+  const visibleTickets = tickets.filter((item) => matchesKeywords(activeQuery, item));
+  const visibleUpdates = updates.filter((item) => matchesKeywords(activeQuery, item));
+  const visibleFaqs = faqs.filter((item) => matchesKeywords(activeQuery, item));
+  const galleryMatches = matchesKeywords(activeQuery, event?.title, event?.video_url, gallery);
+  const overviewTextMatches = matchesKeywords(activeQuery, event?.title, event?.description, details);
 
   const scrollTo = (id: string) => {
     setActiveTab(id);
@@ -1103,7 +1116,7 @@ function FestivalDetailPage() {
                 <h1 className="break-words font-display text-3xl font-extrabold leading-tight sm:text-4xl xl:text-5xl">{event.title}</h1>
                 <div className="grid gap-3 text-base text-background/85 sm:flex sm:flex-wrap sm:gap-x-5">
                   <span className="inline-flex min-w-0 items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" />{dateRange(event)}</span>
-                  <span className="inline-flex min-w-0 items-center gap-2"><Clock className="h-4 w-4 shrink-0" />{details?.hours || defaultHours(event)}</span>
+                  <span className="inline-flex min-w-0 items-center gap-2"><Clock className="h-4 w-4 shrink-0" />{formatTimeText(details?.hours || defaultHours(event))}</span>
                   {(event.neighborhood || event.venue_name) && (
                     <span className="inline-flex min-w-0 items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{event.neighborhood || event.venue_name}</span>
                   )}
@@ -1146,11 +1159,23 @@ function FestivalDetailPage() {
           </div>
         </div>
 
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={activeQuery}
+            onChange={(e) => setTabQueries((current) => ({ ...current, [activeTab]: e.target.value }))}
+            placeholder={`Search ${activeTabLabel}...`}
+            aria-label={`Search ${activeTabLabel}`}
+            className="rounded-xl bg-muted/50 pl-9"
+          />
+        </div>
+
         <div className={`grid gap-4 ${activeTab === "overview" ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
           {/* Main column */}
           <div className={`min-w-0 ${activeTab === "overview" ? "space-y-5" : "rounded-lg border border-border bg-card p-5 sm:p-8"}`}>
             <section id="festival-overview" className={`scroll-mt-24 space-y-6 ${activeTab !== "overview" ? "hidden" : ""}`}>
-              {(headliners.length > 0 || showCreatorTools) && (
+              {(visibleHeadliners.length > 0 || (showCreatorTools && !activeQuery)) && (
                 <div className="rounded-lg border border-border bg-card p-4">
                   <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><Star className="h-5 w-5" /> Festival Headliners</h2>
                   <div className="mt-3">
@@ -1164,15 +1189,15 @@ function FestivalDetailPage() {
                       reorderable
                       listClassName="grid gap-3 sm:grid-cols-2"
                       emptyState={<TabEmpty message="No headliners added yet." />}
-                      renderItem={(item) => (
+                      renderItem={(item) => visibleHeadliners.includes(item) ? (
                         <ProgramCard item={item} eventId={event.id} festivalIsFree={isFree} onOpen={() => openProgram(item, headliners)} onRegister={() => setRegisteringActivation(item)} iconOnlyAction />
-                      )}
+                      ) : null}
                     />
                   </div>
                 </div>
               )}
 
-              {(experiences.length > 0 || showCreatorTools) && (
+              {(visibleExperiences.length > 0 || (showCreatorTools && !activeQuery)) && (
                 <div>
                   <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground"><Sparkles className="h-5 w-5" /> Featured Experiences</h2>
                   <div className="mt-3">
@@ -1186,20 +1211,21 @@ function FestivalDetailPage() {
                       reorderable
                       listClassName="grid gap-3 sm:grid-cols-2"
                       emptyState={<TabEmpty message="No featured experiences added yet." />}
-                      renderItem={(item) => (
+                      renderItem={(item) => visibleExperiences.includes(item) ? (
                         <ProgramCard item={item} eventId={event.id} festivalIsFree={isFree} onOpen={() => openProgram(item, experiences)} onRegister={() => setRegisteringActivation(item)} />
-                      )}
+                      ) : null}
                     />
                   </div>
                 </div>
               )}
 
-              {(vendors.length > 0 || food.length > 0) && (
+              {(visibleVendors.length > 0 || visibleFood.length > 0) && (
                 <div className="grid gap-6 border-t-2 border-border pt-8 sm:grid-cols-2">
-                  <ListColumn title="Vendors" items={vendors} {...(showCreatorTools ? { onEdit: () => scrollTo("vendors") } : {})} />
-                  <ListColumn title="Food + Drink" items={food} {...(showCreatorTools ? { onEdit: () => scrollTo("food") } : {})} />
+                  <ListColumn title="Vendors" items={visibleVendors} {...(showCreatorTools ? { onEdit: () => scrollTo("vendors") } : {})} />
+                  <ListColumn title="Food + Drink" items={visibleFood} {...(showCreatorTools ? { onEdit: () => scrollTo("food") } : {})} />
                 </div>
               )}
+              {activeQuery && !overviewTextMatches && !visibleHeadliners.length && !visibleExperiences.length && !visibleVendors.length && !visibleFood.length && <TabEmpty message={`No Overview content matches “${activeQuery}”.`} />}
             </section>
 
             <section id="festival-schedule" className={`scroll-mt-24 ${activeTab !== "schedule" ? "hidden" : ""}`}>
@@ -1232,15 +1258,6 @@ function FestivalDetailPage() {
                         ))}
                       </div>
                     )}
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        value={scheduleQuery}
-                        onChange={(e) => setScheduleQuery(e.target.value)}
-                        placeholder="Search schedule..."
-                        className="rounded-xl bg-muted/50 pl-9"
-                      />
-                    </div>
                   </div>
                 )}
 
@@ -1267,7 +1284,7 @@ function FestivalDetailPage() {
                     );
                   }}
                 />
-                {schedule.length > 0 && visibleSchedule.length === 0 && (
+                {schedule.length > 0 && visibleSchedule.length === 0 && visibleHeadliners.length === 0 && (
                   <TabEmpty message="No scheduled activities match these filters." />
                 )}
                 {(headliners.length > 0 || showCreatorTools) && (
@@ -1307,8 +1324,9 @@ function FestivalDetailPage() {
                 reorderable
                 listClassName="grid gap-4 sm:grid-cols-2"
                 emptyState={<div className="mt-4"><TabEmpty message="Performers have not been announced yet." /></div>}
-                renderItem={(item) => <PerformerCard item={item} event={event} festivalIsFree={isFree} onRegister={() => setRegisteringActivation(item)} />}
+                renderItem={(item) => visibleHeadliners.includes(item) ? <PerformerCard item={item} event={event} festivalIsFree={isFree} onRegister={() => setRegisteringActivation(item)} /> : null}
               />
+              {activeQuery && headliners.length > 0 && visibleHeadliners.length === 0 && <TabEmpty message={`No performers match “${activeQuery}”.`} />}
             </section>
 
             <section id="festival-vendors" className={`scroll-mt-24 ${activeTab !== "vendors" ? "hidden" : ""}`}>
@@ -1321,8 +1339,9 @@ function FestivalDetailPage() {
                 fields={VENDOR_FIELDS}
                 onChange={(next) => saveDetails({ vendors: next })}
                 emptyState={<div className="mt-4"><TabEmpty message="Vendors have not been announced yet." /></div>}
-                renderItem={(item) => <VendorCard item={item} />}
+                renderItem={(item) => visibleVendors.includes(item) ? <VendorCard item={item} /> : null}
               />
+              {activeQuery && vendors.length > 0 && visibleVendors.length === 0 && <TabEmpty message={`No vendors match “${activeQuery}”.`} />}
             </section>
 
             <section id="festival-food" className={`scroll-mt-24 ${activeTab !== "food" ? "hidden" : ""}`}>
@@ -1337,16 +1356,17 @@ function FestivalDetailPage() {
                   fields={FOOD_FIELDS}
                   onChange={(next) => saveDetails({ food: next })}
                   emptyState={<TabEmpty message="Food and drink vendors have not been announced yet." />}
-                  renderItem={(item) => <VendorCard item={item} />}
+                  renderItem={(item) => visibleFood.includes(item) ? <VendorCard item={item} /> : null}
                 />
+                {activeQuery && food.length > 0 && visibleFood.length === 0 && <TabEmpty message={`No food or drink matches “${activeQuery}”.`} />}
               </div>
             </section>
 
             <section id="festival-tickets" className={`scroll-mt-24 ${activeTab !== "tickets" ? "hidden" : ""}`}>
               <h2 className="font-display text-lg font-extrabold text-foreground">Tickets</h2>
-              {tickets.length > 0 ? (
+              {visibleTickets.length > 0 ? (
                 <div className="mt-4 space-y-3">
-                  {tickets.map((t) => (
+                  {visibleTickets.map((t) => (
                     <div
                       key={t.id}
                       className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
@@ -1375,6 +1395,8 @@ function FestivalDetailPage() {
                     </div>
                   ))}
                 </div>
+              ) : activeQuery && tickets.length > 0 ? (
+                <div className="mt-4"><TabEmpty message={`No tickets match “${activeQuery}”.`} /></div>
               ) : (
                 <div className="mt-4 rounded-lg border border-border bg-muted/25 p-5">
                   <p className="text-sm text-muted-foreground">{isFree ? "This festival uses free RSVP admission." : "Ticket options have not been posted yet."}</p>
@@ -1390,7 +1412,7 @@ function FestivalDetailPage() {
                   <GalleryUploadButton onAdd={(path) => saveGallery([...gallery, path])} />
                 )}
               </div>
-              {(gallery.length > 0 || event.video_url) ? (
+              {!galleryMatches ? <div className="mt-4"><TabEmpty message={`No gallery media matches “${activeQuery}”.`} /></div> : (gallery.length > 0 || event.video_url) ? (
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {event.video_url && (
                     <video
@@ -1542,7 +1564,7 @@ function FestivalDetailPage() {
                 {updates.length === 0 ? (
                   <TabEmpty message="There are no festival updates yet." canEdit={showCreatorTools} />
                 ) : (
-                  updates.map((item, idx) => (
+                  updates.map((item, idx) => visibleUpdates.includes(item) ? (
                     <article
                       key={idx}
                       className="relative rounded-xl border border-border bg-card p-4"
@@ -1618,14 +1640,15 @@ function FestivalDetailPage() {
                         )}
                       </div>
                     </article>
-                  ))
+                  ) : null)
                 )}
+                {activeQuery && updates.length > 0 && visibleUpdates.length === 0 && <TabEmpty message={`No updates match “${activeQuery}”.`} />}
               </div>
             </section>
 
             <section id="festival-comments" className={`scroll-mt-24 ${activeTab !== "comments" ? "hidden" : ""}`}>
               <h2 className="font-display text-lg font-extrabold text-foreground">Comments</h2>
-              <EventSocial eventId={event.id} hostId={event.user_id} />
+              <EventSocial eventId={event.id} hostId={event.user_id} searchQuery={activeQuery} />
             </section>
 
             <section id="festival-faq" className={`scroll-mt-24 ${activeTab !== "faq" ? "hidden" : ""}`}>
@@ -1639,13 +1662,14 @@ function FestivalDetailPage() {
                   fields={FAQ_FIELDS}
                   onChange={(next) => saveDetails({ faqs: next })}
                   emptyState={<TabEmpty message="Frequently asked questions have not been added yet." />}
-                  renderItem={(f) => (
+                  renderItem={(f) => visibleFaqs.includes(f) ? (
                     <div className="mb-3 rounded-xl border border-border bg-card p-4">
                       <div className="text-sm font-bold text-foreground">{f.q}</div>
                       {f.a && <ExpandableText text={f.a} className="mt-1 text-sm text-muted-foreground" />}
                     </div>
-                  )}
+                  ) : null}
                 />
+                {activeQuery && faqs.length > 0 && visibleFaqs.length === 0 && <TabEmpty message={`No FAQs match “${activeQuery}”.`} />}
               </div>
             </section>
 
@@ -1657,7 +1681,7 @@ function FestivalDetailPage() {
               <h2 className="font-display text-lg font-extrabold text-foreground">At a Glance</h2>
               <div className="mt-2">
                 <GlanceRow label="Dates" value={dateRange(event)} />
-                <GlanceRow label="Hours" value={details?.hours || defaultHours(event)} />
+                <GlanceRow label="Hours" value={formatTimeText(details?.hours || defaultHours(event))} />
                 <GlanceRow label="Price" value={priceLabel} />
                 <GlanceRow label="Neighborhood" value={event.neighborhood || ""} />
                 <GlanceRow label="Venue" value={event.venue_name || ""} />

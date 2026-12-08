@@ -240,7 +240,7 @@ function NeighborhoodsPage() {
                                   <div className="truncate text-sm font-semibold text-foreground">{ev.title}</div>
                                   <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                                     <Calendar className="h-3 w-3" />
-                                    {new Date(ev.starts_at).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                                    {new Date(ev.starts_at).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true })}
                                   </div>
                                 </div>
                                 <div className="shrink-0 text-xs font-semibold text-orange">

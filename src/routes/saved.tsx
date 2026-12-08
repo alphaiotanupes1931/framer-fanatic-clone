@@ -296,7 +296,7 @@ function StoryTile({ story, onUnsave }: { story: SavedStory; onUnsave: () => voi
 }
 
 function EventTile({ event, onUnsave }: { event: SavedEvent; onUnsave: () => void }) {
-  const when = event.starts_at ? new Date(event.starts_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+  const when = event.starts_at ? new Date(event.starts_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) : null;
   const resolvedImage = useEventImageUrl(event.image_url);
   const [imgOk, setImgOk] = useState(false);
   useEffect(() => {

@@ -6,11 +6,12 @@ import { SmartAvatarImage } from "@/components/shared/smart-img";
 import { Button } from "@/components/ui/button";
 import { Heart, MessageCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { matchesKeywords } from "@/lib/keyword-search";
 
 type Author = { id: string; display_name: string | null; username: string | null; avatar_url: string | null };
 type Comment = { id: string; user_id: string; content: string; created_at: string; author?: Author };
 
-export function EventSocial({ eventId, hostId }: { eventId: string; hostId?: string | null }) {
+export function EventSocial({ eventId, hostId, searchQuery = "" }: { eventId: string; hostId?: string | null; searchQuery?: string }) {
   const [me, setMe] = useState<string | null>(null);
   const [likes, setLikes] = useState(0);
   const [liked, setLiked] = useState(false);
@@ -90,6 +91,8 @@ export function EventSocial({ eventId, hostId }: { eventId: string; hostId?: str
     if (error) { setComments(prev); toast.error("Couldn't delete that comment"); }
   };
 
+  const visibleComments = comments.filter((comment) => matchesKeywords(searchQuery, comment.content, comment.author?.display_name, comment.author?.username));
+
   return (
     <div className="border-t border-border pt-6">
       <div className="flex items-center gap-4">
@@ -120,7 +123,7 @@ export function EventSocial({ eventId, hostId }: { eventId: string; hostId?: str
       </div>
 
       <div className="mt-5 space-y-4">
-        {comments.map((c) => {
+        {visibleComments.map((c) => {
           const canDelete = me && (c.user_id === me || hostId === me);
           const name = c.author?.display_name || c.author?.username || "Someone";
           return (
@@ -149,6 +152,7 @@ export function EventSocial({ eventId, hostId }: { eventId: string; hostId?: str
           );
         })}
         {comments.length === 0 && <p className="text-sm text-muted-foreground">No comments yet. Start the conversation.</p>}
+        {comments.length > 0 && visibleComments.length === 0 && <p className="text-sm text-muted-foreground">No comments match your search.</p>}
       </div>
     </div>
   );

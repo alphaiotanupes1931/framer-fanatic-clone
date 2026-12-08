@@ -5,6 +5,7 @@ import { Img } from "@/components/shared/smart-img";
 import { CheckCircle2, XCircle, Printer, MapPin, Check, Info } from "lucide-react";
 import { QrDisplay } from "@/components/tickets/qr-display";
 import pbLogoMark from "@/assets/pb-logo.png";
+import { dateClockLabel } from "@/lib/date-time-picker";
 
 const popKeyframes = `
 @keyframes check-pop {
@@ -184,7 +185,7 @@ export function TicketVerifyView({ ticketId }: { ticketId: string }) {
               {when?.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) ?? "TBA"}
             </div>
             <div className="text-xs text-neutral-500">
-              {when?.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+              {when ? dateClockLabel(when) : ""}
             </div>
           </div>
           <div>

@@ -17,6 +17,7 @@ import { ExpandableText } from "@/components/shared/expandable-text";
 import { FestivalArtistLinks } from "@/components/festival/artist-field";
 import { Ticket, Users, Check } from "lucide-react";
 import { toast } from "sonner";
+import { formatTimeText } from "@/lib/date-time-picker";
 
 export function ActivationRegistrationDialog({ item, me, onClose }: { item: ActivationRegistration; me: string | null; onClose: () => void }) {
   const [quantity, setQuantity] = useState(1);
@@ -80,7 +81,7 @@ export function ActivationRegistrationDialog({ item, me, onClose }: { item: Acti
   };
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent hideClose className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-lg">
-      <DialogHeader><DialogTitle>{item.name}</DialogTitle><DialogDescription>{[item.when || [item.date, item.time].filter(Boolean).join(" · "), item.venue].filter(Boolean).join(" · ") || "Festival activation"}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{item.name}</DialogTitle><DialogDescription>{[formatTimeText(item.when || [item.date, item.time].filter(Boolean).join(" · ")), item.venue].filter(Boolean).join(" · ") || "Festival activation"}</DialogDescription></DialogHeader>
       {item.image && <div className="aspect-video w-full overflow-hidden rounded-lg bg-muted"><EventImage src={item.image} alt={item.name} className="h-full w-full object-cover" /></div>}
       {item.description && <ExpandableText text={item.description} className="text-sm text-muted-foreground" />}
       <EventPrograms eventId={item.registration_id} />

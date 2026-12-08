@@ -14,6 +14,53 @@ export type Database = {
   }
   public: {
     Tables: {
+      activation_rsvps: {
+        Row: {
+          activation_id: string
+          created_at: string
+          event_id: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activation_id: string
+          created_at?: string
+          event_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          activation_id?: string
+          created_at?: string
+          event_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activation_rsvps_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_rsvps_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activation_rsvps_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       artist_inquiries: {
         Row: {
           artist_id: string
@@ -3972,6 +4019,10 @@ export type Database = {
       }
     }
     Functions: {
+      activation_rsvp_status: {
+        Args: { _activation_id: string; _event_id: string }
+        Returns: Json
+      }
       admin_clear_stripe_logs: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4205,6 +4256,10 @@ export type Database = {
         Args: { delay_seconds: number; payload: Json; queue_name: string }
         Returns: number
       }
+      event_activation_definition: {
+        Args: { _activation_id: string; _event_id: string }
+        Returns: Json
+      }
       event_buyer_contacts: {
         Args: { _event_id: string }
         Returns: {
@@ -4437,6 +4492,10 @@ export type Database = {
         }[]
       }
       resolve_referrer: { Args: { _username: string }; Returns: string }
+      rsvp_event_activation: {
+        Args: { _activation_id: string; _event_id: string }
+        Returns: Json
+      }
       rsvp_festival_activation: {
         Args: { _activation_id: string; _quantity?: number }
         Returns: Json

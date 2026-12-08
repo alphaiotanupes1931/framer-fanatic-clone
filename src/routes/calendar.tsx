@@ -12,6 +12,7 @@ import { pageHead } from "@/lib/seo";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
 import { CalendarEventPreview, type CalendarPreviewState } from "@/components/shared/calendar-event-preview";
 import { CALENDAR_ORGANIZERS, activeCalendarOrganizer, calendarOrganizer, matchesCalendarOrganizer } from "@/lib/calendar-filters";
+import { dateClockLabel } from "@/lib/date-time-picker";
 
 type EventPopupDetail = CalendarPreviewState;
 
@@ -326,7 +327,7 @@ function DayEventsDialog({ data, onClose }: { data: { date: Date; events: Ev[] }
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-semibold text-neutral-900">{e.title}</div>
                         <div className="mt-0.5 text-xs text-neutral-500">
-                          {d ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : ""}
+                          {d ? dateClockLabel(d) : ""}
                           {where ? ` · ${where}` : ""}
                         </div>
                         {e.description && (
@@ -759,7 +760,7 @@ function UpcomingRow({ event }: { event: Ev }) {
             {d
               ? d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) +
                 " · " +
-                d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+                dateClockLabel(d)
               : ""}
           </div>
           {where && (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activationPrograms, activationWebsite, eventPrograms, programError, programWebsite } from "./event-programs";
-const program = { id: "a", title: "Opening talk", image: "", type: "Talk", date: "2026-12-12", startTime: "10:00", endTime: "11:00", venue: "Hall", description: "Details", website: "", participants: "" };
+const program = { id: "a", title: "Opening talk", image: "", type: "Talk", date: "2026-12-12", startTime: "10:00", endTime: "11:00", venue: "Hall", description: "Details", website: "", participants: "", capacity: "" };
 describe("event programs", () => {
   it("keeps any number of separate programs with all details", () => {
     const list = Array.from({ length: 75 }, (_, i) => ({ ...program, id: String(i), title: `Program ${i}` }));
@@ -8,6 +8,17 @@ describe("event programs", () => {
   });
   it("requires a program title", () => { expect(programError({ ...program, title: " " })).toBe("Enter an activation title."); expect(programError(program)).toBeNull(); });
   it("requires an end time after the start when both are supplied", () => { expect(programError({ ...program, endTime: "09:00" })).toBe("End time must be after the start time."); expect(programError({ ...program, endTime: "" })).toBeNull(); });
+  it("allows unlimited RSVPs or a positive per-activation capacity", () => {
+    expect(programError(program)).toBeNull();
+    expect(programError({ ...program, capacity: "25" })).toBeNull();
+    expect(programError({ ...program, capacity: "0" })).toBe("Enter a capacity from 1 to 100,000, or leave it blank for unlimited.");
+    expect(programError({ ...program, capacity: "2.5" })).toBe("Enter a capacity from 1 to 100,000, or leave it blank for unlimited.");
+  });
+  it("preserves older activations and accepts numeric capacities", () => {
+    const { capacity, ...older } = program;
+    expect(eventPrograms([older])[0]?.capacity).toBe("");
+    expect(eventPrograms([{ ...program, capacity: 40 }])[0]?.capacity).toBe("40");
+  });
   it("reads only the registration-linked festival item, not a same-named sibling", () => {
     const details = { schedule: [{ registration_id: "one", name: "Same", programs: JSON.stringify([program]) }, { registration_id: "two", name: "Same", programs: JSON.stringify([{ ...program, title: "Other" }]) }] };
     expect(activationPrograms(details, "one", "schedule")).toEqual([program]);

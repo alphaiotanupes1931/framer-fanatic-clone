@@ -14,6 +14,7 @@ import { ImageUpload } from "@/components/shared/image-upload";
 import { InviteFriendsDialog } from "@/components/invite-friends-dialog";
 import { createArtworkCheckout } from "@/lib/stripe.functions";
 import { Img, SmartVideo } from "@/components/shared/smart-img";
+import { dateClockLabel } from "@/lib/date-time-picker";
 
 export function ArtistPostsGrid({ posts }: { posts: any[] }) {
   if (!posts.length) return <div className="py-12 text-center text-muted-foreground">No posts yet.</div>;
@@ -671,7 +672,7 @@ export function ArtistEventsGrouped({ events }: { events: Array<{ id: string; ti
       )}
       <div className="p-4 space-y-2">
         <div className="text-xs text-muted-foreground">
-          {new Date(e.starts_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {new Date(e.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+          {new Date(e.starts_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {dateClockLabel(new Date(e.starts_at))}
         </div>
         <div className="font-bold text-lg">{e.title}</div>
         {e.description && <p className="text-sm text-muted-foreground line-clamp-2">{e.description}</p>}

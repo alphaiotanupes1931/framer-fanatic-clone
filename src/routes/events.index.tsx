@@ -42,7 +42,7 @@ export const Route = createFileRoute("/events/")({
 
 function fmtDate(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
 }
 
 function EventCard({ e, onBuy, variant = "light" }: { e: EventRow; onBuy?: (id: string) => void; variant?: "light" | "dark" }) {
@@ -85,7 +85,7 @@ function EventCard({ e, onBuy, variant = "light" }: { e: EventRow; onBuy?: (id: 
 function fmtDateLong(iso: string) {
   const d = new Date(iso);
   const day = d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  const time = d.toLocaleString(undefined, { hour: "numeric", minute: "2-digit" });
+  const time = d.toLocaleString(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
   return `${day} · ${time}`;
 }
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { stripHtml } from "@/lib/text-utils";
 import { ExpandableText } from "@/components/shared/expandable-text";
+import { dateClockLabel, formatTimeText } from "@/lib/date-time-picker";
 
 export type CalendarPreviewEvent = {
   id: string;
@@ -50,7 +51,7 @@ export function CalendarEventPreview({ state, onChange }: {
             <DialogTitle className="text-xl font-bold text-foreground">{event.title}</DialogTitle>
             {(event.dateLabel || (date && !Number.isNaN(date.getTime()))) && <div className="flex items-center gap-2 text-sm font-medium text-orange">
               <CalendarDays className="h-4 w-4 shrink-0" />
-              {event.dateLabel || (date && `${date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · ${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`)}
+              {event.dateLabel ? formatTimeText(event.dateLabel) : (date && `${date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · ${dateClockLabel(date)}`)}
             </div>}
             {where && <div className="flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{where}</div>}
             {event.description && <ExpandableText key={event.id} text={stripHtml(event.description)} previewLines={5} className="text-sm leading-relaxed text-muted-foreground" />}

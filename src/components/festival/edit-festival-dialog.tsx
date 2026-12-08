@@ -11,6 +11,7 @@ import { Loader2, Trash2 } from "lucide-react";
 import { EditableList, ImagePickerField, type FieldSpec, type ItemRecord } from "@/components/festival/festival-editing";
 import { useVendorBusinesses } from "@/hooks/use-vendor-businesses";
 import { refreshVendorBusinesses } from "@/lib/festival-vendor";
+import { formatTimeText } from "@/lib/date-time-picker";
 
 const CATEGORY_OPTIONS = [
   "Arts", "Music", "Food", "Film", "Books & Poetry", "Poetry", "Dance", "Theater",
@@ -183,7 +184,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function ListRow({ item }: { item: ItemRecord }) {
   const title = item.name || item.title || item.q || "Untitled";
-  const meta = [item.type || item.category, item.when || [item.date, item.time].filter(Boolean).join(" "), item.venue || item.booth, item.price]
+  const meta = [item.type || item.category, formatTimeText(item.when || [item.date, item.time].filter(Boolean).join(" ")), item.venue || item.booth, item.price]
     .filter(Boolean)
     .join(" · ");
   return (

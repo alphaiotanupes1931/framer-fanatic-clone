@@ -19,6 +19,7 @@ import { MentionText } from "@/components/shared/mention-text";
 import { parseSharePreview, type SharePreview } from "@/lib/share-preview";
 import { Img, SmartAvatarImage } from "@/components/shared/smart-img";
 import { compressAvatar, compressImage, STORED_URL_TTL } from "@/lib/image-compress";
+import { dateClockLabel } from "@/lib/date-time-picker";
 
 const SHARE_LABELS: Record<SharePreview["type"], string> = {
   story: "Story",
@@ -105,7 +106,7 @@ function formatWhen(iso: string) {
   const d = new Date(iso);
   const now = new Date();
   const sameDay = d.toDateString() === now.toDateString();
-  if (sameDay) return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (sameDay) return dateClockLabel(d);
   const yest = new Date(now); yest.setDate(now.getDate() - 1);
   if (d.toDateString() === yest.toDateString()) return "Yesterday";
   return d.toLocaleDateString();

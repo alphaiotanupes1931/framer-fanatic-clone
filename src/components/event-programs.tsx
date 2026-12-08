@@ -1,4 +1,6 @@
 import { DateTimePicker } from "@/components/shared/date-time-picker";
+import { ActivationRsvp } from "@/components/activation-rsvp";
+import { clockLabel } from "@/lib/date-time-picker";
 import { useCurrentProfile } from "@/components/app-layout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +15,7 @@ import { ArtistField, FestivalParticipants } from "@/components/festival/artist-
 import { EventImage } from "@/components/event-image";
 import { CalendarDays, Clock, MapPin, ChevronRight, Plus, Pencil, Trash2, Globe, ExternalLink } from "lucide-react";
 
-function ProgramDetails({ program, onClose }: { program: EventProgram; onClose: () => void }) {
+function ProgramDetails({ eventId, program, onClose }: { eventId: string; program: EventProgram; onClose: () => void }) {
   const website = programWebsite(program.website);
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl sm:max-w-lg">
@@ -21,26 +23,27 @@ function ProgramDetails({ program, onClose }: { program: EventProgram; onClose: 
       {program.image && <div className="aspect-video overflow-hidden rounded-xl bg-muted"><EventImage src={program.image} alt={program.title} className="h-full w-full object-cover" /></div>}
       <div className="space-y-2 text-sm text-muted-foreground">
         {program.date && <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0" />{new Date(`${program.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>}
-        {program.startTime && <p className="flex items-center gap-2"><Clock className="h-4 w-4 shrink-0" />{program.startTime}{program.endTime && ` to ${program.endTime}`}</p>}
+        {program.startTime && <p className="flex items-center gap-2"><Clock className="h-4 w-4 shrink-0" />{clockLabel(program.startTime)}{program.endTime && ` to ${clockLabel(program.endTime)}`}</p>}
         {program.venue && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" />{program.venue}</p>}
       </div>
       {program.description && <div className="space-y-2"><h3 className="text-sm font-semibold">About this activation</h3><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{program.description}</p></div>}
       {website && <a href={website} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-orange underline">Visit website</a>}
       <FestivalParticipants value={program.participants} />
+      <ActivationRsvp eventId={eventId} activationId={program.id} title={program.title} />
       <Button variant="outline" className="rounded-full" onClick={onClose}>Close activation</Button>
     </DialogContent>
   </Dialog>;
 }
 
-export function ProgramList({ programs }: { programs: EventProgram[] }) {
+export function ProgramList({ eventId, programs }: { eventId: string; programs: EventProgram[] }) {
   const [selected, setSelected] = useState<EventProgram | null>(null);
   if (!programs.length) return null;
   return <section aria-label="Activation" className="space-y-3 border-t border-border pt-4">
     <h2 className="font-semibold text-foreground">Activation</h2>
     <div className="space-y-2">{programs.map((program) => <button type="button" key={program.id} onClick={() => setSelected(program)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-3 text-left">
-      <span className="flex min-w-0 items-center gap-3">{program.image && <span className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-muted"><EventImage src={program.image} alt="" className="h-full w-full object-cover" /></span>}<span className="min-w-0"><span className="block break-words text-sm font-semibold text-foreground">{program.title}</span><span className="mt-1 block text-xs text-muted-foreground">{[program.type, program.startTime, program.venue].filter(Boolean).join(" · ")}</span></span></span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <span className="flex min-w-0 items-center gap-3">{program.image && <span className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-muted"><EventImage src={program.image} alt="" className="h-full w-full object-cover" /></span>}<span className="min-w-0"><span className="block break-words text-sm font-semibold text-foreground">{program.title}</span><span className="mt-1 block text-xs text-muted-foreground">{[program.type, clockLabel(program.startTime), program.venue].filter(Boolean).join(" · ")}</span></span></span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
     </button>)}</div>
-    {selected && <ProgramDetails program={selected} onClose={() => setSelected(null)} />}
+    {selected && <ProgramDetails eventId={eventId} program={selected} onClose={() => setSelected(null)} />}
   </section>;
 }
 
@@ -67,11 +70,11 @@ export function EventPrograms({ eventId, website: previewWebsite }: { eventId: s
     {website && <a href={website} target="_blank" rel="noopener noreferrer" className="flex w-fit max-w-full items-center gap-2 text-sm font-semibold text-orange underline underline-offset-4">
       <Globe className="h-4 w-4 shrink-0" /><span className="min-w-0 break-all">{new URL(website).hostname.replace(/^www\./, "")}</span><ExternalLink className="h-3.5 w-3.5 shrink-0" />
     </a>}
-    <ProgramList key={eventId} programs={data?.programs ?? []} />
+    <ProgramList key={eventId} eventId={eventId} programs={data?.programs ?? []} />
   </>;
 }
 
-const blank = (): EventProgram => ({ id: crypto.randomUUID(), title: "", image: "", type: "", date: "", startTime: "", endTime: "", venue: "", description: "", website: "", participants: "" });
+const blank = (): EventProgram => ({ id: crypto.randomUUID(), title: "", image: "", type: "", date: "", startTime: "", endTime: "", venue: "", description: "", website: "", participants: "", capacity: "" });
 
 export function EventProgramEditor({ value, onChange }: { value: EventProgram[]; onChange: (value: EventProgram[]) => void }) {
   const [draft, setDraft] = useState<EventProgram | null>(null);
@@ -81,7 +84,7 @@ export function EventProgramEditor({ value, onChange }: { value: EventProgram[];
     if (!draft) return;
     const problem = programError(draft);
     if (problem) { setError(problem); return; }
-    const next = { ...draft, title: draft.title.trim() };
+    const next = { ...draft, title: draft.title.trim(), capacity: draft.capacity.trim() };
     onChange(value.some((item) => item.id === next.id) ? value.map((item) => item.id === next.id ? next : item) : [...value, next]);
     setDraft(null);
   };
@@ -101,6 +104,7 @@ export function EventProgramEditor({ value, onChange }: { value: EventProgram[];
           <label className="block space-y-1 text-sm font-semibold">Venue / stage<Input value={draft.venue} onChange={(e) => set("venue", e.target.value)} placeholder="Where this activation takes place" /></label>
           <label className="block space-y-1 text-sm font-semibold">Activation description<Textarea rows={4} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="What can guests expect?" /></label>
           <label className="block space-y-1 text-sm font-semibold">Website<Input value={draft.website} onChange={(e) => set("website", e.target.value)} placeholder="https://" /></label>
+          <label className="block space-y-1 text-sm font-semibold">RSVP capacity (optional)<Input type="number" min={1} max={100000} step={1} value={draft.capacity} onChange={(e) => set("capacity", e.target.value)} placeholder="Unlimited" /><span className="block text-xs font-normal text-muted-foreground">Each activation has its own RSVP list. Leave blank for unlimited spots.</span></label>
           <ArtistField label="Add participant" value={draft.participants} onChange={(v) => set("participants", v)} />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button><Button type="button" variant="brand" onClick={save}>Save activation</Button></div>

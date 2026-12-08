@@ -44,6 +44,7 @@ import { ImageCropDialog } from "@/components/image-crop-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { OrgLink } from "@/components/org/org-link";
 import { PageQrCodeButton } from "@/components/shared/page-qr-code";
+import { dateClockLabel } from "@/lib/date-time-picker";
 
 export const Route = createFileRoute("/profile")({
   component: ProfilePage,
@@ -1408,7 +1409,7 @@ function ArtistEventsTab({ userId }: { userId: string }) {
         <div className="text-xs text-muted-foreground">
           {new Date(e.starts_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
           {" · "}
-          {new Date(e.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+          {dateClockLabel(new Date(e.starts_at))}
         </div>
         <div className="font-bold text-lg">{e.title}</div>
         {e.description && <p className="text-sm text-muted-foreground line-clamp-2">{e.description}</p>}
@@ -1663,7 +1664,7 @@ function TicketStub({ t, seat, pending, onCancelled }: { t: { id: string; buyer_
               {when?.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
             </span>
             <span className="rounded-full bg-white/[0.07] px-2.5 py-1">
-              {when?.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+              {when ? dateClockLabel(when) : ""}
             </span>
             <span className="max-w-full truncate rounded-full bg-white/[0.07] px-2.5 py-1">
               {t.events?.venue_name ?? t.events?.location ?? "TBA"}
@@ -2044,7 +2045,7 @@ function AttendingTab() {
           {r.events?.image_url && <SmartImage src={r.events.image_url} alt={r.events.title} bucket="event-images" className="w-full h-40 object-cover" />}
           <div className="p-4 space-y-1.5">
             <div className="text-xs text-muted-foreground">
-              {new Date(r.events!.starts_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {new Date(r.events!.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+              {new Date(r.events!.starts_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {dateClockLabel(new Date(r.events!.starts_at))}
             </div>
             <div className="font-bold leading-tight line-clamp-2">{r.events?.title}</div>
             {(r.events?.venue_name || r.events?.location) && <div className="text-xs text-muted-foreground">📍 {r.events?.venue_name ?? r.events?.location}</div>}

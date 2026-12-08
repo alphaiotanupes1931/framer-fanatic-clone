@@ -34,6 +34,7 @@ import { ensureLiveSession } from "@/lib/session-health";
 import { setPostAuthRedirect } from "@/lib/pending-join";
 import { OrgLink } from "@/components/org/org-link";
 import { EventParticipants } from "@/components/festival/event-participants";
+import { dateClockLabel } from "@/lib/date-time-picker";
 
 type EventRow = {
   id: string; user_id: string; title: string; description: string | null;
@@ -464,8 +465,8 @@ function EventDetail() {
   const monthShort = eventDate ? eventDate.toLocaleString(undefined, { month: "short" }).toUpperCase() : "";
   const dayNum = eventDate ? eventDate.getDate() : "";
   const fullDate = eventDate ? eventDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "Date TBD";
-  const startTime = eventDate ? eventDate.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "";
-  const endTime = endsDate ? endsDate.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "";
+  const startTime = eventDate ? dateClockLabel(eventDate) : "";
+  const endTime = endsDate ? dateClockLabel(endsDate) : "";
 
   return (
     <AppLayout>

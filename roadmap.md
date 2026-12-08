@@ -78,3 +78,9 @@
 - [x] Ten preview checks passed for event dates, festival ranges and hours, nested schedule/program dialogs, ticket sales, business-hour saving, releases, press kits, opportunity deadlines and voting. Thirty related format/registration tests pass, including in a second timezone. Checks used temporary private content and a test account, not the owner. Admin-only screens were not opened because their separate sign-in was unavailable.
 
 - [x] Rename event Program wording to Activation and simplify event/festival photo cropping with selectable visual templates. Desktop/mobile checks passed with simulated uploads and saved festival entries. Crop exports and existing event rules passed; no real events or uploaded files changed.
+
+## Activation RSVP, time and tab search request
+- [x] Add a separate RSVP and optional capacity to every activation, with its own attendee list.
+- [x] Display every time with AM/PM, including legacy festival and activation time labels.
+- [x] Add keyword search to every festival tab, searching all text fields on that tab.
+- [x] Thirty-three focused tests pass. Signed-in desktop/mobile checks passed for standalone and festival activation RSVP/cancel, capacity validation, immediate organizer attendee refresh, nested keyword search and no overflow. Temporary test events and RSVPs were removed; nothing was published.

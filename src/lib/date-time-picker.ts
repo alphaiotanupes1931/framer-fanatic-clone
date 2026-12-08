@@ -40,6 +40,19 @@ export function clockLabel(value: string): string {
   return `${parts.hour}:${parts.minute} ${parts.period}`;
 }
 
+/** Formats every stored clock value in a display label without changing storage. */
+export function formatTimeText(value: string): string {
+  return value.replace(
+    /(^|[^\d:])((?:[01]?\d|2[0-3]):[0-5]\d)(?![:\d])(?!\s*(?:a\.?m\.?|p\.?m\.?))/gi,
+    (_match, prefix: string, time: string) => `${prefix}${clockLabel(time)}`,
+  );
+}
+
+/** Explicitly uses 12-hour time even when the visitor's device defaults to 24-hour. */
+export function dateClockLabel(value: Date): string {
+  return value.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+}
+
 export function localPickerValue(date: Date | undefined, time: string, kind: "date" | "time" | "datetime"): string {
   if (kind === "time") return clockValue(time);
   if (!date) return "";

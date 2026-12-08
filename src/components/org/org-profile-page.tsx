@@ -1,4 +1,5 @@
 import { DateTimePicker } from "@/components/shared/date-time-picker";
+import { dateClockLabel, formatTimeText } from "@/lib/date-time-picker";
 import { BUSINESS_OFFERS, BUSINESS_SUBTYPES, BUSINESS_SUBTYPE_DESCRIPTIONS } from "@/lib/categories";
 import { businessOfferTabs } from "@/lib/business-offers";
 import { chooseFollowMode } from "@/components/shared/follow-mode-dialog";
@@ -1352,7 +1353,7 @@ function AboutTabImpl({ org, canManage, onChange, initialEdit, onEditClose }: { 
                 {days.map((d) => (
                   <li key={d} className="flex justify-between text-neutral-700">
                     <span className="font-medium">{dayLabels[d]}</span>
-                    <span>{org.hours?.[d] ? `${org.hours[d]!.open} – ${org.hours[d]!.close}` : "Closed"}</span>
+                    <span>{org.hours?.[d] ? formatTimeText(`${org.hours[d]!.open} – ${org.hours[d]!.close}`) : "Closed"}</span>
                   </li>
                 ))}
               </ul>
@@ -1459,7 +1460,7 @@ function OrgEventCardInternal({ e }: { e: { id: string; title: string; starts_at
         <div className="text-xs font-medium text-[#d4580a]">
           {new Date(e.starts_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
           {" · "}
-          {new Date(e.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+          {dateClockLabel(new Date(e.starts_at))}
         </div>
         <div className="font-semibold text-neutral-900 line-clamp-2">{e.title}</div>
         {e.venue_name && <div className="text-xs text-neutral-500">{e.venue_name}</div>}

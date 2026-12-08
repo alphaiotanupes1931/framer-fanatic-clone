@@ -1,4 +1,5 @@
 import { DateTimePicker } from "@/components/shared/date-time-picker";
+import { dateClockLabel } from "@/lib/date-time-picker";
 import { siteUrl } from "@/lib/utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -273,7 +274,7 @@ function DraftsTab({
                     {d.form.title.trim() || "Untitled event"}
                   </div>
                   <div className="mt-1 text-xs text-neutral-500">
-                    {d.pricing === "paid" ? "Paid tickets" : "Free"} · saved {new Date(d.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                    {d.pricing === "paid" ? "Paid tickets" : "Free"} · saved {new Date(d.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true })}
                   </div>
                 </Link>
                 <button
@@ -1480,7 +1481,7 @@ function CheckInTab({
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium text-neutral-900">{b?.name ?? "Attendee"}</div>
                       <div className="text-xs text-neutral-500">
-                        {isIn ? `Checked in ${new Date(state[t.id] as string).toLocaleTimeString()}` : `Code ${t.id.slice(0, 8)}`}
+                        {isIn ? `Checked in ${dateClockLabel(new Date(state[t.id] as string))}` : `Code ${t.id.slice(0, 8)}`}
                       </div>
                     </div>
                     <span
@@ -2017,7 +2018,7 @@ function CampaignTab({ events }: { events: MyEvent[] }) {
     if (!tpl) return;
     const title = evt?.title ?? "our event";
     const when = evt
-      ? new Date(evt.starts_at).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })
+      ? new Date(evt.starts_at).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true })
       : "soon";
     const where = evt?.venue_name || evt?.location || "Baltimore";
     setSubject(tpl.subject(title));

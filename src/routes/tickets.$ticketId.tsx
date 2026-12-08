@@ -15,6 +15,7 @@ import { downloadIcs } from "@/lib/ics";
 import { TicketVerifyView } from "@/components/tickets/ticket-verify-view";
 import { emailMyCancellation } from "@/lib/tickets.functions";
 import pbLogoWhite from "@/assets/pb-logo-white.png";
+import { dateClockLabel } from "@/lib/date-time-picker";
 
 export const Route = createFileRoute("/tickets/$ticketId")({
   component: TicketDetailPage,
@@ -218,7 +219,7 @@ function TicketDetailPage() {
             <div className="rounded-2xl bg-white/[0.06] p-3.5">
               <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-white/40">Date</div>
               <div className="font-semibold">{when?.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>
-              <div className="text-xs text-white/60">{when?.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</div>
+              <div className="text-xs text-white/60">{when ? dateClockLabel(when) : ""}</div>
             </div>
             <div className="rounded-2xl bg-white/[0.06] p-3.5">
               <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-white/40">Section</div>
