@@ -347,8 +347,11 @@ function ProfilePage() {
       <div className="rounded-2xl border border-border bg-card overflow-hidden sm:rounded-3xl">
         <div
           className="relative aspect-[3/1] overflow-hidden bg-gradient-to-br from-neutral-200 to-neutral-300"
-          style={bannerSrc ? { backgroundImage: `url(${bannerSrc})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
         >
+          {bannerSrc && (
+            // A real high-priority image starts downloading sooner than a CSS background.
+            <img src={bannerSrc} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          )}
           <div className="absolute left-3 top-3 z-10 flex items-center gap-2 sm:left-4 sm:top-4">
             {isArtist ? (
               <span className="inline-flex items-center rounded-full bg-[#d4580a] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm backdrop-blur sm:text-xs">
