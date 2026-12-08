@@ -60,6 +60,8 @@ import { useUserRole } from "@/hooks/use-user-role";
 import { EditableList, ImagePickerField, uploadFestivalImage, type FieldSpec } from "@/components/festival/festival-editing";
 import { EditFestivalDialog } from "@/components/festival/edit-festival-dialog";
 import { ActivationRegistrationDialog } from "@/components/festival/activation-registration-dialog";
+import { PageFollowButton } from "@/components/shared/page-follow-button";
+import { FollowButton } from "@/components/shared/follow-button";
 import { FestivalFollowButton } from "@/components/festival/festival-follow-button";
 import { activationCardAction, activationPreviewEventId, type ActivationRegistration } from "@/lib/festival-registration";
 import { eventPrograms } from "@/lib/event-programs";
@@ -135,6 +137,7 @@ type TicketType = {
 };
 
 type Organizer = {
+  id: string;
   kind: "org" | "person";
   name: string;
   bio: string | null;
@@ -785,6 +788,7 @@ function FestivalDetailPage() {
         .maybeSingle();
       if (org) {
         organizer = {
+          id: event.organization_id,
           kind: "org",
           name: org.name,
           bio: org.bio,
@@ -802,6 +806,7 @@ function FestivalDetailPage() {
         .maybeSingle();
       if (prof) {
         organizer = {
+          id: event.user_id,
           kind: "person",
           name: titleCase(prof.display_name || prof.username || "Organizer"),
           bio: prof.bio,
@@ -1117,18 +1122,15 @@ function FestivalDetailPage() {
                 {details?.tagline && <ExpandableText text={details.tagline} className="max-w-2xl text-base leading-relaxed text-background/80" />}
               </div>
               <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Button size="lg" variant="brand" className="w-full sm:w-auto" onClick={() => scrollTo("overview")}>
-                  <Compass /> Explore Festival
-                </Button>
-                <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => scrollTo("schedule")}>
-                  <CalendarDays /> View Schedule
-                </Button>
+                <FestivalFollowButton eventId={event.id} creatorId={event.user_id} me={me} size="lg" className="w-full sm:w-auto" />
+                {data!.organizer && (data!.organizer.kind === "org"
+                  ? <PageFollowButton orgId={data!.organizer.id} meId={me} ownerId={event.user_id} className="h-11 w-full px-6 text-sm sm:w-auto" />
+                  : <FollowButton userId={data!.organizer.id} currentUserId={me} className="h-11 w-full justify-center px-6 text-sm sm:w-auto" />)}
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3 sm:px-6">
-            <FestivalFollowButton eventId={event.id} creatorId={event.user_id} me={me} />
             <Button variant={saved ? "default" : "outline"} size="sm" onClick={() => void toggleSave()}>
               <Bookmark className={saved ? "fill-current" : ""} /> {saved ? "Saved" : "Save"}
             </Button>

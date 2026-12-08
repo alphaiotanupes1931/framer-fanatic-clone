@@ -7,7 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { invalidateConnections } from "@/lib/connections";
 
-export function FestivalFollowButton({ eventId, creatorId, me }: {
+export function FestivalFollowButton({ eventId, creatorId, me, size = "sm", className }: {
+  size?: "sm" | "lg";
+  className?: string;
   eventId: string;
   creatorId: string;
   me: string | null;
@@ -57,14 +59,15 @@ export function FestivalFollowButton({ eventId, creatorId, me }: {
   return (
     <Button
       type="button"
-      variant={following ? "default" : "outline"}
-      size="sm"
+      variant={following ? "default" : "brand"}
+      size={size}
+      className={className}
       disabled={busy || (!!me && isLoading)}
       onClick={() => void toggle()}
       aria-pressed={following}
     >
       {following ? <BellRing /> : <BellPlus />}
-      {following ? "Following festival" : "Follow festival"}
+      {following ? "Following event" : "Follow the event"}
     </Button>
   );
 }
