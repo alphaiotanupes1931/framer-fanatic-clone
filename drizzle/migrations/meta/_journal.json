@@ -589,6 +589,20 @@
       "when": 1796698243667,
       "tag": "0083_paid_activation_rsvps",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796699115635,
+      "tag": "0084_festival_follows_and_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796699324515,
+      "tag": "0085_festival_follower_organizer_updates",
+      "breakpoints": true
     }
   ]
 }

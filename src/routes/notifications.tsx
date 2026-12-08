@@ -9,6 +9,7 @@ import { Bell, Heart, MessageCircle, UserPlus, Calendar, CheckCheck, Trash2 } fr
 import { toast } from "sonner";
 import { EmptyState, ListSkeleton } from "@/components/shared/empty-state";
 import { SmartAvatarImage } from "@/components/shared/smart-img";
+import { festivalNotificationRoute } from "@/lib/festival-follows";
 
 export const Route = createFileRoute("/notifications")({
   component: NotificationsPage,
@@ -210,7 +211,7 @@ function NotificationsPage() {
       setItems((prev) => prev.map((x) => x.id === n.id ? { ...x, is_read: true } : x));
     }
     const t = n.type;
-    const meta = (n.metadata || {}) as { event_id?: string; ticket_id?: string };
+    const meta = (n.metadata || {}) as { event_id?: string; ticket_id?: string; is_festival?: boolean };
     const evId = meta.event_id ?? (n.target_type === "event" ? n.target_id : null);
 
     if (t === "message" && n.target_id) {
@@ -237,7 +238,7 @@ function NotificationsPage() {
       return;
     }
     if (evId) {
-      navigate({ to: "/events/$eventId", params: { eventId: evId } });
+      navigate(festivalNotificationRoute(evId, meta.is_festival === true));
       return;
     }
     if (n.actor?.username) navigate({ to: "/$username", params: { username: n.actor.username } });
@@ -332,7 +333,7 @@ function NotificationsPage() {
                           "{n.context.excerpt}"
                         </button>
                       )}
-                      <p className="mt-0.5 text-xs text-muted-foreground">{relTime(n.created_at)} · {actionHint(n.type)}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{relTime(n.created_at)} · {actionHint(n.type, (n.metadata as { is_festival?: boolean } | null)?.is_festival === true)}</p>
                     </div>
 
                     {!n.is_read && <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: "#d4580a" }} />}
@@ -380,17 +381,21 @@ function describe(n: Notif): string {
     case "donation_received": return n.message || "sent you a donation";
     case "donation_sent": return n.message || "confirmed your donation";
     case "event": return `posted the event ${what ?? ""}`.trim();
+    case "event_published": return `published ${what ?? "a new event"}`;
+    case "event_updated": return `updated ${what ?? "an event"}`;
+    case "festival_update": return `posted an update for ${what ?? "a festival"}`;
     default: return n.message || "sent you an update";
   }
 }
 
-function actionHint(type: string): string {
+function actionHint(type: string, isFestival = false): string {
   if (type === "message") return "Tap to open the conversation";
   if (type.startsWith("post_") || type === "mention") return "Tap to view the post";
   if (type.startsWith("story_")) return "Tap to view the story";
   if (type === "follow") return "Tap to view their profile";
   if (type === "group_join_request") return "Tap to open the group";
   if (type === "ticket_purchased") return "Tap to view your ticket";
-  if (type.includes("ticket") || type.includes("donation") || type === "event") return "Tap to open the event";
+  if (isFestival && (type.includes("event") || type === "festival_update")) return "Tap to open the festival";
+  if (type.includes("ticket") || type.includes("donation") || type.includes("event") || type === "festival_update") return "Tap to open the event";
   return "Tap to view";
 }

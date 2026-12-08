@@ -84,6 +84,9 @@
 
 - [x] Rename event Program wording to Activation and simplify event/festival photo cropping with selectable visual templates. Desktop/mobile checks passed with simulated uploads and saved festival entries. Crop exports and existing event rules passed; no real events or uploaded files changed.
 
+## Festival follows request
+- [x] Add festival following with automatic organizer follows, new-event alerts and organizer-event update alerts. Verified follow/unfollow persistence, organizer follow retention, new-event and update notification navigation, quiet drafts/activation sub-events and two focused tests; all temporary records were removed.
+
 ## Activation RSVP, time and tab search request
 - [x] Add a separate RSVP and optional capacity to every activation, with its own attendee list.
 - [x] Display every time with AM/PM, including legacy festival and activation time labels.

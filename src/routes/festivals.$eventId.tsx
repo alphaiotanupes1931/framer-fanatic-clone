@@ -60,6 +60,7 @@ import { useUserRole } from "@/hooks/use-user-role";
 import { EditableList, ImagePickerField, uploadFestivalImage, type FieldSpec } from "@/components/festival/festival-editing";
 import { EditFestivalDialog } from "@/components/festival/edit-festival-dialog";
 import { ActivationRegistrationDialog } from "@/components/festival/activation-registration-dialog";
+import { FestivalFollowButton } from "@/components/festival/festival-follow-button";
 import { activationCardAction, hasStandaloneRegistration, type ActivationRegistration } from "@/lib/festival-registration";
 import { eventPrograms } from "@/lib/event-programs";
 import { formatTimeText, scheduleRange as parseScheduleRange } from "@/lib/date-time-picker";
@@ -1127,6 +1128,7 @@ function FestivalDetailPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3 sm:px-6">
+            <FestivalFollowButton eventId={event.id} creatorId={event.user_id} me={me} />
             <Button variant={saved ? "default" : "outline"} size="sm" onClick={() => void toggleSave()}>
               <Bookmark className={saved ? "fill-current" : ""} /> {saved ? "Saved" : "Save"}
             </Button>
