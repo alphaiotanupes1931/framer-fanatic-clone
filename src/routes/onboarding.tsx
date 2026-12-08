@@ -16,7 +16,7 @@ import {
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { Camera, Upload, ArrowLeft } from "lucide-react";
-import pbLogo from "@/assets/pb-logo.png";
+import pbLogo from "@/assets/planet-baltimore-logo";
 import { Img } from "@/components/shared/smart-img";
 import { STORED_URL_TTL, compressAvatar } from "@/lib/image-compress";
 import { ImageCropDialog } from "@/components/image-crop-dialog";

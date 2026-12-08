@@ -14,7 +14,7 @@ import { QrDisplay } from "@/components/tickets/qr-display";
 import { downloadIcs } from "@/lib/ics";
 import { TicketVerifyView } from "@/components/tickets/ticket-verify-view";
 import { emailMyCancellation } from "@/lib/tickets.functions";
-import pbLogoWhite from "@/assets/pb-logo-white.png";
+import pbLogoWhite from "@/assets/planet-baltimore-logo";
 import { dateClockLabel } from "@/lib/date-time-picker";
 import { activationTicketName } from "@/lib/festival-registration";
 
@@ -209,7 +209,7 @@ function TicketDetailPage() {
           {/* Header */}
           <div className="relative px-5 pt-5 sm:px-6 sm:pt-6">
             <div className="flex items-center gap-2">
-              <img src={pbLogoWhite} alt="Planet Baltimore" className="-my-3 h-14 w-auto shrink-0 sm:h-16" />
+              <img src={pbLogoWhite} alt="Planet Baltimore" className="-my-3 h-14 w-auto shrink-0 rounded-lg bg-white object-contain p-1 sm:h-16" />
               <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-white/50">Planet Baltimore</span>
             </div>
             <h1 className="mt-2 text-[22px] font-semibold leading-tight tracking-tight sm:text-[26px]">{t.events?.title ?? "Event"}</h1>

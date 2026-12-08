@@ -6,7 +6,7 @@ import { timeAgo } from "@/lib/text-utils";
 import { ReportButton } from "@/components/shared/report-button";
 import { Play, X, Bookmark, Heart, MessageCircle, Send, Share2, BellOff, Bell, Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
-import pbLogo from "@/assets/pb-logo.png";
+import pbLogo from "@/assets/planet-baltimore-logo";
 import { Img, SmartVideo } from "@/components/shared/smart-img";
 import { ImageUpload } from "@/components/shared/image-upload";
 import { ShareToUsersDialog } from "@/components/share-to-users-dialog";

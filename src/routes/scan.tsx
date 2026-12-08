@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { QrScanner } from "@/components/tickets/qr-scanner";
 import { TicketVerifyView } from "@/components/tickets/ticket-verify-view";
 import { QrCode, RotateCcw } from "lucide-react";
-import pbLogoMark from "@/assets/pb-logo.png";
+import pbLogoMark from "@/assets/planet-baltimore-logo";
 
 export const Route = createFileRoute("/scan")({
   component: ScanPage,

@@ -4,7 +4,7 @@ import { siteUrl } from "@/lib/utils";
 import { Img } from "@/components/shared/smart-img";
 import { CheckCircle2, XCircle, Printer, MapPin, Check, Info } from "lucide-react";
 import { QrDisplay } from "@/components/tickets/qr-display";
-import pbLogoMark from "@/assets/pb-logo.png";
+import pbLogoMark from "@/assets/planet-baltimore-logo";
 import { dateClockLabel } from "@/lib/date-time-picker";
 
 const popKeyframes = `

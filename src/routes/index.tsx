@@ -10,8 +10,8 @@ import heroMobileImg from "@/assets/baltimore-hero-mobile.jpg";
 import { assetUrl } from "@/lib/utils";
 import { stripHtml, truncateText } from "@/lib/text-utils";
 import terrellSpeaks from "@/assets/terrell-speaks.jpg";
-import pbLogo from "@/assets/pb-logo.png";
-import pbLogoDark from "@/assets/pb-logo-dark.png";
+import pbLogo from "@/assets/planet-baltimore-logo";
+import pbLogoDark from "@/assets/planet-baltimore-logo";
 import { useSiteContent, siteText, siteColor } from "@/hooks/use-site-content";
 import { SiteColorInjector } from "@/components/site-color-injector";
 import { Img } from "@/components/shared/smart-img";
@@ -161,7 +161,7 @@ function Nav() {
             alt="Planet Baltimore"
             width={32}
             height={32}
-            className="w-8 h-8 invert"
+            className="w-8 h-8 rounded-md bg-paper object-contain p-0.5"
           />
           <span className="font-display text-base font-extrabold tracking-tight uppercase">Planet Baltimore</span>
         </motion.a>
@@ -179,7 +179,7 @@ function Nav() {
             alt="Planet Baltimore"
             width={36}
             height={36}
-            className="w-9 h-9 invert"
+            className="w-9 h-9 rounded-md bg-paper object-contain p-0.5"
           />
           <span className="font-display text-lg md:text-xl font-extrabold tracking-tight uppercase">Planet Baltimore</span>
         </motion.a>
@@ -215,7 +215,7 @@ function Nav() {
       >
         <div className="flex items-center justify-between px-6 pt-6">
           <div className="flex items-center gap-2">
-            <Img src={pbLogo} alt="" width={32} height={32} className="w-8 h-8 invert" />
+            <Img src={pbLogo} alt="" width={32} height={32} className="w-8 h-8 rounded-md bg-paper object-contain p-0.5" />
             <span className="font-display text-base font-extrabold tracking-tight uppercase">Planet Baltimore</span>
           </div>
           <button
@@ -1119,7 +1119,7 @@ function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-[1.5fr_repeat(5,1fr)] gap-x-6 gap-y-10 md:gap-12 mb-14 md:mb-20">
           <div className="col-span-2 md:col-span-1">
             <div className="flex items-center gap-3">
-              <Img src={pbLogo} alt="Planet Baltimore" width={36} height={36} className="w-9 h-9 shrink-0 invert" />
+              <Img src={pbLogo} alt="Planet Baltimore" width={36} height={36} className="w-9 h-9 shrink-0 rounded-md bg-paper object-contain p-0.5" />
               <div className="font-display text-xl md:text-2xl font-extrabold tracking-tight uppercase truncate">Planet Baltimore</div>
             </div>
           </div>

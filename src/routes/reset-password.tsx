@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { Eye, EyeOff } from "lucide-react";
-import pbLogo from "@/assets/pb-logo.png";
+import pbLogo from "@/assets/planet-baltimore-logo";
 import { Img } from "@/components/shared/smart-img";
 import { profileNeedsOnboarding } from "@/lib/onboarding";
 

@@ -19,8 +19,8 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useSignupGate } from "@/lib/auth-gate";
 import { useUserRole } from "@/hooks/use-user-role";
 import { useSidebar } from "./sidebar-context";
-import pbLogo from "@/assets/pb-logo.png";
-import pbLogoWhite from "@/assets/pb-logo-white.png";
+import pbLogo from "@/assets/planet-baltimore-logo";
+import pbLogoWhite from "@/assets/planet-baltimore-logo";
 import { Img } from "@/components/shared/smart-img";
 import { prefetchHandlers } from "@/lib/prefetch";
 import {
@@ -287,8 +287,8 @@ function FullSidebar() {
           {collapsed ? (
             <div className="flex flex-col items-center gap-1">
               <Link to="/dashboard" className="flex items-center gap-2">
-                <Img src={pbLogo} alt="Planet Baltimore" width={24} height={24} className="h-6 w-6 object-contain dark:hidden" />
-                <Img src={pbLogoWhite} alt="" aria-hidden="true" width={24} height={24} className="hidden h-6 w-6 object-contain dark:block" />
+                <Img src={pbLogo} alt="Planet Baltimore" width={24} height={24} className="h-6 w-6 rounded-sm bg-paper object-contain p-0.5 dark:hidden" />
+                <Img src={pbLogoWhite} alt="" aria-hidden="true" width={24} height={24} className="hidden h-6 w-6 rounded-sm bg-paper object-contain p-0.5 dark:block" />
               </Link>
               <button onClick={() => setCollapsed(!collapsed)} aria-label="Expand sidebar" className="flex items-center justify-center rounded-lg p-1 text-slate-500 transition-all hover:bg-hover hover:text-slate-900">
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -297,8 +297,8 @@ function FullSidebar() {
           ) : (
             <>
               <Link to="/dashboard" className="flex flex-1 items-center gap-2 min-w-0">
-                <Img src={pbLogo} alt="Planet Baltimore" width={24} height={24} className="h-6 w-6 shrink-0 object-contain dark:hidden" />
-                <Img src={pbLogoWhite} alt="" aria-hidden="true" width={24} height={24} className="hidden h-6 w-6 shrink-0 object-contain dark:block" />
+                <Img src={pbLogo} alt="Planet Baltimore" width={24} height={24} className="h-6 w-6 shrink-0 rounded-sm bg-paper object-contain p-0.5 dark:hidden" />
+                <Img src={pbLogoWhite} alt="" aria-hidden="true" width={24} height={24} className="hidden h-6 w-6 shrink-0 rounded-sm bg-paper object-contain p-0.5 dark:block" />
                 <span className="truncate font-display text-sm font-extrabold uppercase tracking-wide text-slate-900">Planet Baltimore</span>
               </Link>
               <button onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="ml-1 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-slate-500 transition-all hover:bg-hover hover:text-slate-900">

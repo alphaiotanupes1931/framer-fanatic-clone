@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 import { isAdminUnlocked, lockAdmin, refreshAdminUnlocked } from "@/lib/admin-gate";
-import pbLogo from "@/assets/pb-logo-dark.png";
+import pbLogo from "@/assets/planet-baltimore-logo";
 import { Toaster } from "@/components/ui/sonner";
 import { Img } from "@/components/shared/smart-img";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ export function AdminShell({
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex w-full max-w-[1120px] items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/admin" className="flex items-center gap-2 font-semibold text-neutral-900">
-            <Img src={pbLogo} alt="Planet Baltimore" className="h-7 w-7 rounded-full bg-neutral-900 object-contain p-1" />
+            <Img src={pbLogo} alt="Planet Baltimore" className="h-7 w-7 rounded-full bg-background object-contain p-0.5" />
             Planet Baltimore Admin
           </Link>
           {unlocked && (

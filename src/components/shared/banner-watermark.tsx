@@ -1,5 +1,5 @@
 import { BANNER_RATIO, BANNER_SIZE_INCHES, BANNER_SIZE_PX } from "@/lib/media-guidelines";
-import logo from "@/assets/pb-logo.png";
+import logo from "@/assets/planet-baltimore-logo";
 
 /**
  * Clean sizing watermark shown inside an empty banner box so people know
@@ -15,7 +15,7 @@ export function BannerWatermark({ className = "" }: { className?: string }) {
         <img
           src={logo}
           alt="Planet Baltimore"
-          className="h-4 w-auto opacity-40 grayscale sm:h-7 md:h-9"
+          className="h-4 w-auto opacity-40 sm:h-7 md:h-9"
         />
         <div className="text-xs font-black tracking-tight text-foreground/55 sm:text-base md:text-xl">
           {BANNER_SIZE_INCHES}

@@ -24,7 +24,7 @@ function ProgramDetails({ eventId, program, onClose }: { eventId: string; progra
         <DialogTitle className="break-words text-xl leading-tight sm:text-2xl">{program.title}</DialogTitle>
         <DialogDescription className="text-left">{program.type || "Activation details"}</DialogDescription>
       </DialogHeader>
-      {program.image && <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-border bg-muted"><EventImage src={program.image} alt={`${program.title} cover`} className="h-full w-full object-cover" loading="eager" /></div>}
+      {program.image && <div className="relative h-52 w-full shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:h-64"><span className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Activation photo</span><EventImage src={program.image} alt={`${program.title} cover`} className="absolute inset-0 h-full w-full object-cover" loading="eager" /></div>}
       {hasSchedule && <div className="grid gap-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
         {program.date && <p className="flex items-start gap-3"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-orange" /><span className="min-w-0 break-words font-medium">{new Date(`${program.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</span></p>}
         {program.startTime && <p className="flex items-start gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-orange" /><span className="min-w-0 break-words font-medium">{clockLabel(program.startTime)}{program.endTime && ` to ${clockLabel(program.endTime)}`}</span></p>}
