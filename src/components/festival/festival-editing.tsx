@@ -175,7 +175,6 @@ export function ImagePickerField({
       )}
 
       <ImageCropDialog
-        templates
         file={cropFile}
         aspect={aspect}
         maxEdge={1440}

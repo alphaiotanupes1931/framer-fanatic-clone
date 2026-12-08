@@ -20,7 +20,7 @@ type Props = {
   circleGuide?: boolean;
   /** Extra controls rendered under the zoom slider, e.g. aspect ratio chips. */
   extraControls?: React.ReactNode;
-  /** Offer visual templates first, with optional manual adjustments. */
+  /** Visual templates are on by default; set false only for a specialized cropper. */
   templates?: boolean;
 };
 
@@ -36,7 +36,7 @@ export function ImageCropDialog({
   onCropped,
   circleGuide,
   extraControls,
-  templates = false,
+  templates = true,
 }: Props) {
   const [img, setImg] = useState<HTMLImageElement | ImageBitmap | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -203,7 +203,7 @@ export function ImageCropDialog({
                 className={!templates || manual ? "cursor-grab active:cursor-grabbing" : ""}
               />
             )}
-            {(circleGuide ?? cropAspect === 1) && <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/80" />}
+            {(circleGuide ?? true) && cropAspect === 1 && <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/80" />}
           </div>
           {templates && <Button type="button" variant="outline" size="sm" aria-expanded={manual} onClick={() => setManual((value) => !value)}>{manual ? "Hide adjustments" : "Adjust manually (optional)"}</Button>}
           {(!templates || manual) && <div className="flex w-full items-center gap-3">

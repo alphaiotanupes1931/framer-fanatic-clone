@@ -4,4 +4,4 @@
 - Festival activation websites stay on the parent JSON item and resolve through the shared program/details query by registration ID; validate HTTP(S) links before showing them so preview and full-page links agree without extra reads or schema changes.
 
 - All date/time entry uses shared/date-time-picker.tsx, preserving date-only and local datetime strings; legacy festival labels remain untouched until an explicit Apply action, so picker changes cannot silently rewrite schedules. All displayed times use explicit AM/PM formatting, including legacy stored clock labels through formatTimeText.
-- Event and festival uploads opt into visual crop templates in ImageCropDialog, resetting to centered crops on selection and retaining manual adjustment as optional; unrelated fixed-aspect uploads keep their existing controls.
+- ImageCropDialog enables visual crop templates site-wide, including profiles, pages, posts, events and festivals; template selection resets to a centered crop, Banner 3:1 supports headers, and manual adjustment remains optional.

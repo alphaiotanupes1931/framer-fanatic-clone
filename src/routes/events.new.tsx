@@ -824,7 +824,6 @@ function NewEventPage() {
         </div>
       )}
       <ImageCropDialog
-        templates
         file={currentCrop}
         aspect={cropTarget === "flyer" ? 16 / 9 : 1}
         maxEdge={1600}
