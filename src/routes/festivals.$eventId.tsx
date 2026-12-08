@@ -59,7 +59,6 @@ import { useUserRole } from "@/hooks/use-user-role";
 import { EditableList, ImagePickerField, uploadFestivalImage, type FieldSpec } from "@/components/festival/festival-editing";
 import { EditFestivalDialog } from "@/components/festival/edit-festival-dialog";
 import { ActivationRegistrationDialog } from "@/components/festival/activation-registration-dialog";
-import { FestivalArtistLinks } from "@/components/festival/artist-field";
 import { activationCardAction, hasStandaloneRegistration, type ActivationRegistration } from "@/lib/festival-registration";
 
 
@@ -352,7 +351,6 @@ function ProgramCard({ item, eventId, festivalIsFree, onOpen, onRegister, iconOn
         <h3 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{item.name}</h3>
         {(item.when || item.venue) && <p className="mt-1 text-xs font-semibold">{[item.when, item.venue].filter(Boolean).join(" · ")}</p>}
         {item.description && <ExpandableText text={item.description} previewLines={2} onReadMore={onOpen} className="mt-1 text-xs leading-relaxed text-background/85" />}
-        <FestivalArtistLinks value={item.artists} className="text-background" />
         {action.mode === "activation" ? (
           <Button
             onClick={onRegister}
@@ -423,7 +421,6 @@ function PerformerCard({ item, event, festivalIsFree, onRegister }: { item: Prog
           </p>
         )}
         {item.description && <ExpandableText text={item.description} className="mt-2 text-sm leading-relaxed text-muted-foreground" />}
-        <FestivalArtistLinks value={item.artists} className="text-foreground" />
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" size="sm" aria-label="Save performer">
@@ -538,7 +535,6 @@ function ScheduleRow({
             </div>
           )}
           {item.description && <ExpandableText text={item.description} className="mt-2 text-sm leading-relaxed text-muted-foreground" />}
-          <FestivalArtistLinks value={item.artists} className="text-foreground" />
         </div>
       </div>
       <div className="flex flex-col gap-2 sm:w-40">
@@ -856,7 +852,6 @@ function FestivalDetailPage() {
         id: hasStandaloneRegistration(program) ? program.registration_id : event.id,
         title: program.name,
         description: program.description || null,
-        participants: program.artists,
         image_url: program.image || null,
         starts_at: program.when ? null : event.starts_at,
         dateLabel: program.when,
