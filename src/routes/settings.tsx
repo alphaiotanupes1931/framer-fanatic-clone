@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { navigateExternal, openExternalWindow, closeExternalWindow } from "@/lib/external-nav";
 import { useEffect, useState } from "react";
+import { Heart } from "lucide-react";
+import { MyPatronages } from "@/components/org/my-patronages";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLayout, useCurrentProfile } from "@/components/app-layout";
 import { HeroBanner } from "@/components/shared/hero-banner";
@@ -29,6 +31,7 @@ const SECTIONS = [
   { id: "appearance", label: "Appearance", sub: "Dark mode & theme", icon: Moon },
   { id: "notifications", label: "Notifications", sub: "In-app & email preferences", icon: Bell },
   { id: "privacy", label: "Privacy & Safety", sub: "Visibility and data", icon: Lock },
+  { id: "patronage", label: "My patronage", sub: "Artists you support, cancel anytime", icon: Heart },
   { id: "stripe", label: "Payouts", sub: "Get paid for tickets and sales", icon: CreditCard },
   { id: "help", label: "Help & FAQ", sub: "Guides, answers, and support", icon: HelpCircle },
 ];
@@ -139,6 +142,13 @@ function SettingsPage() {
           {section === "appearance" && <AppearanceSection />}
           {section === "notifications" && <NotificationsSection />}
           {section === "privacy" && <PrivacySafetySection />}
+          {section === "patronage" && (
+            <div className="space-y-4">
+              <h2 className="text-lg font-bold text-foreground">My patronage</h2>
+              <p className="text-sm text-muted-foreground">Artists you support each month or year. You can cancel anytime.</p>
+              <MyPatronages />
+            </div>
+          )}
           {section === "stripe" && <StripeSection />}
           {section === "help" && <HelpSection />}
         </div>

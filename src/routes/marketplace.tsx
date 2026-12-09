@@ -71,9 +71,9 @@ function MarketplacePage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search listings…" className="w-full rounded-full border border-border bg-card py-2 pl-10 pr-4 text-sm outline-none focus:border-[#d4580a]" />
           </div>
-          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+          <div className="flex min-w-0 flex-1 gap-5 overflow-x-auto pb-1">
             {CATEGORIES.map((c) => (
-              <button key={c} onClick={() => setCat(c)} className={`min-h-[36px] shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold capitalize transition ${cat === c ? "border-[#d4580a] bg-[#d4580a] text-white" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}>
+              <button key={c} onClick={() => setCat(c)} className={`min-h-[36px] shrink-0 border-b-2 px-1 py-1.5 text-sm font-medium capitalize transition ${cat === c ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
                 {c.replace("-", " ")}
               </button>
             ))}
@@ -81,7 +81,7 @@ function MarketplacePage() {
         </div>
 
         {loading ? (
-          <CardGridSkeleton count={6} aspect="aspect-[4/3]" />
+          <CardGridSkeleton count={6} aspect="aspect-square" />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={Tag}
@@ -94,26 +94,19 @@ function MarketplacePage() {
             ) : undefined}
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3">
             {filtered.map((it) => (
-              <Link key={it.id} to="/marketplace/$listingId" params={{ listingId: it.id }} className="group overflow-hidden rounded-2xl border border-border bg-card transition hover:shadow-md">
-                <div className="aspect-[4/3] w-full overflow-hidden bg-secondary">
+              <Link key={it.id} to="/marketplace/$listingId" params={{ listingId: it.id }} className="group block">
+                <div className="aspect-square w-full overflow-hidden bg-secondary">
                   {it.photos[0] ? (
-                    <Img src={it.photos[0]} alt={it.title} className="h-full w-full object-cover transition group-hover:scale-105" loading="lazy" decoding="async" />
+                    <Img src={it.photos[0]} alt={it.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-muted-foreground"><Tag className="h-8 w-8" /></div>
                   )}
                 </div>
-                <div className="p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="line-clamp-1 font-semibold text-foreground">{it.title}</h3>
-                    <span className="shrink-0 font-bold text-[#d4580a]">{it.price_cents === 0 ? "Free" : `$${(it.price_cents / 100).toFixed(0)}`}</span>
-                  </div>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="capitalize">{it.condition.replace("-", " ")}</span>
-                    <span>·</span><span>{timeAgo(it.created_at)}</span>
-                    {it.neighborhood && <><span>·</span><span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {it.neighborhood}</span></>}
-                  </div>
+                <div className="pt-3">
+                  <h3 className="line-clamp-1 text-[15px] font-medium text-foreground">{it.title}</h3>
+                  <div className="mt-1 text-[15px] font-medium text-foreground">{it.price_cents === 0 ? "Free" : `$${(it.price_cents / 100).toFixed(0)}`}</div>
                 </div>
               </Link>
             ))}

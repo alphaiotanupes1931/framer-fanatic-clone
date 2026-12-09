@@ -9,6 +9,7 @@ import { closeExternalWindow, navigateExternal, openExternalWindow } from "@/lib
 import { Img } from "@/components/shared/smart-img";
 import { titleCase } from "@/lib/utils";
 import type { PatronInterval } from "@/lib/patron";
+import { MyPatronages } from "@/components/org/my-patronages";
 
 type PatronOrg = {
   id: string;
@@ -187,6 +188,8 @@ export function PatronTab({ org, canManage, isOwner }: { org: PatronOrg; canMana
           </div>
         </div>
       </section>
+
+      {!isOwner && <MyPatronages orgId={org.id} compact />}
 
       {canManage && (
         <section className="rounded-2xl border bg-card p-5">

@@ -1185,3 +1185,39 @@ export const getEventDonationStatus = createServerFn({ method: "GET" })
       .maybeSingle();
     return { enabled: !!owner?.stripe_account_id && !!owner.stripe_charges_enabled };
   });
+
+/** Cancel the signed-in patron's own recurring Patron subscription immediately, so no further charges occur. */
+export const cancelMyPatronage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ patronageId: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("organization_patrons")
+      .select("id, patron_id, stripe_subscription_id, status")
+      .eq("id", data.patronageId)
+      .maybeSingle();
+    if (error) throw new Error("Could not load this patronage.");
+    if (!row || row.patron_id !== userId) throw new Error("Patronage not found.");
+    if (row.status !== "canceled" && row.stripe_subscription_id) {
+      const { getStripe } = await import("./stripe.server");
+      const stripe = getStripe();
+      try {
+        await stripe.subscriptions.cancel(row.stripe_subscription_id);
+      } catch (err) {
+        const code = (err as { code?: string }).code;
+        if (code !== "resource_missing") {
+          console.error("Patron cancel failed", err);
+          throw new Error("We couldn't cancel right now. Please try again.");
+        }
+      }
+    }
+    const now = new Date().toISOString();
+    const { error: updateError } = await supabaseAdmin
+      .from("organization_patrons")
+      .update({ status: "canceled", canceled_at: now, updated_at: now })
+      .eq("id", row.id);
+    if (updateError) throw new Error("Cancelled with the payment provider, but the record did not update. Please refresh.");
+    return { ok: true };
+  });

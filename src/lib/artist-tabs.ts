@@ -4,7 +4,7 @@ import {
   UserPlus2, Layers, Image as ImageIcon, Headphones, Mail, Shirt,
   ShoppingBag, Users, Film, Camera, Radio, Bookmark,
 } from "lucide-react";
-import { DollarSign, Scissors, Building2, Newspaper, PenTool, MapPin } from "lucide-react";
+import { BookOpen, DollarSign, Scissors, Building2, Newspaper, PenTool, MapPin } from "lucide-react";
 
 export type ArtistTabKey =
   | "posts" | "album" | "singles" | "shows" | "epk" | "book" | "events" | "talk" | "cv" | "invite"
@@ -15,7 +15,7 @@ export type ArtistTabKey =
   | "filmography" | "reel" | "watch" | "screenings" | "awards" | "support" | "patron"
   | "materials" | "installations" | "commissions" | "press"
   | "repertoire" | "writing" | "appearances" | "newsletter" | "books"
-  | "exhibitions" | "mixes" | "tracks";
+  | "exhibitions" | "mixes" | "tracks" | "stories";
 
 export type ArtistTab = { key: ArtistTabKey; label: string; Icon: LucideIcon };
 
@@ -177,13 +177,15 @@ function norm(s?: string | null) {
 }
 
 const PATRON: ArtistTab = { key: "patron", label: "Patron", Icon: UserPlus2 };
+const STORIES: ArtistTab = { key: "stories", label: "Stories", Icon: BookOpen };
 
 function withPatron(tabs: ArtistTab[]): ArtistTab[] {
-  const withoutDuplicateSupport = tabs.filter((tab) => tab.key !== "support" && tab.key !== "patron");
+  const withoutDuplicateSupport = tabs.filter((tab) => tab.key !== "support" && tab.key !== "patron" && tab.key !== "stories");
   const inviteIndex = withoutDuplicateSupport.findIndex((tab) => tab.key === "invite");
   const insertAt = inviteIndex < 0 ? withoutDuplicateSupport.length : inviteIndex;
   return [
     ...withoutDuplicateSupport.slice(0, insertAt),
+    STORIES,
     PATRON,
     ...withoutDuplicateSupport.slice(insertAt),
   ];

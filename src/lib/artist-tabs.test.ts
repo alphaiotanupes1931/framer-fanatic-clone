@@ -28,3 +28,10 @@ describe("artist Patron tab", () => {
     expect(tabs.some((tab) => tab.key === "patron")).toBe(true);
   });
 });
+
+describe("artist Stories tab", () => {
+  it.each(categories)("%s artist pages include exactly one Stories tab", (category) => {
+    const tabs = tabsForArtist(category, "artist");
+    expect(tabs.filter((tab) => tab.label === "Stories")).toHaveLength(1);
+  });
+});

@@ -436,13 +436,25 @@ export function PostCard({ post, currentUserId, onDelete, onPinnedChange, reason
         </a>
       )}
       {post.content && (
-        (post.post_type === "text" && post.bg_color) ? (
+        (mediaList.length === 0 && !(post.post_type === "text" && post.bg_color)) ? (
           <div
             role="link"
             tabIndex={0}
             onClick={() => navigate({ to: "/posts/$postId", params: { postId: post.id } })}
             onKeyDown={(e) => { if (e.key === "Enter") navigate({ to: "/posts/$postId", params: { postId: post.id } }); }}
-            className={`order-3 mx-3 my-2 flex max-h-[220px] cursor-pointer items-center justify-center overflow-hidden rounded-xl p-5 text-center font-medium whitespace-pre-wrap break-words sm:mx-5 ${
+            className="order-3 mx-3 my-2 flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-muted p-6 sm:mx-5 sm:p-10"
+          >
+            <div className={`max-h-full overflow-y-auto text-center font-medium leading-relaxed whitespace-pre-wrap break-words text-foreground ${post.content.length > 400 ? "text-sm" : post.content.length > 160 ? "text-base sm:text-lg" : "text-xl sm:text-2xl"}`}>
+              <MentionText text={post.content} />
+            </div>
+          </div>
+        ) : (post.post_type === "text" && post.bg_color) ? (
+          <div
+            role="link"
+            tabIndex={0}
+            onClick={() => navigate({ to: "/posts/$postId", params: { postId: post.id } })}
+            onKeyDown={(e) => { if (e.key === "Enter") navigate({ to: "/posts/$postId", params: { postId: post.id } }); }}
+            className={`order-3 mx-3 my-2 flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-xl p-5 text-center font-medium whitespace-pre-wrap break-words sm:mx-5 ${
               post.font_size === "sm" ? "text-sm" :
               post.font_size === "lg" ? "text-2xl" :
               post.font_size === "xl" ? "text-3xl" :

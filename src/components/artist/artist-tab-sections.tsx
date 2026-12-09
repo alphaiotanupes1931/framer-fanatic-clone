@@ -647,7 +647,7 @@ export function ArtistInviteTab({ profile }: { profile: any }) {
         onClick={() => setOpen(true)}
         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-neutral-200 px-6 py-4 text-base font-semibold text-neutral-800 transition hover:bg-hover"
       >
-        <UserPlus className="h-5 w-5" /> Invite Friends
+        <UserPlus className="h-5 w-5" /> invite friends
       </button>
       <InviteFriendsDialog open={open} onClose={() => setOpen(false)} />
     </div>

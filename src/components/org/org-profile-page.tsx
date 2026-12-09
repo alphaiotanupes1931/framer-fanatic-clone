@@ -1182,7 +1182,7 @@ function ArtistTabContent({ tab, org, canManage, me }: { tab: string; org: Org; 
 
 function InviteTab({ orgName, orgSlug, isCommunityAssoc }: { orgName: string; orgSlug: string; isCommunityAssoc?: boolean }) {
   const [open, setOpen] = useState(false);
-  const label = isCommunityAssoc ? "Invite Community Members to Join" : "Invite Friends to Join";
+  const label = "invite friends";
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-6">

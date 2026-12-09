@@ -226,53 +226,37 @@ export function StoreTab({
           {canManage ? "No products yet. Add your first one." : "Nothing for sale yet."}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3">
           {visible.map((p) => (
-            <div key={p.id} className="overflow-hidden rounded-2xl border border-border bg-card">
-              <div className="aspect-square w-full overflow-hidden bg-muted">
+            <div key={p.id} className="group">
+              <div className="aspect-square w-full overflow-hidden bg-secondary" title={p.description ?? undefined}>
                 {p.image_url ? (
-                  <Img src={p.image_url} alt={p.name} className="h-full w-full object-cover" loading="lazy" />
+                  <Img src={p.image_url} alt={p.name} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
                     <ShoppingBag className="h-8 w-8 text-muted-foreground/50" />
                   </div>
                 )}
               </div>
-              <div className="space-y-2 p-3">
-                <div className="text-sm font-semibold leading-snug text-foreground line-clamp-2">{p.name}</div>
-                {p.description && <div className="text-xs text-muted-foreground line-clamp-2">{p.description}</div>}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-foreground">{money(p.price_cents)}</span>
-                  {p.inventory != null && (
-                    <span className="text-[11px] text-muted-foreground">{p.inventory} left</span>
-                  )}
-                </div>
-                {canManage ? (
-                  <div className="space-y-2">
-                    <button
-                      onClick={() => buy(p)}
-                      disabled={buying === p.id || payoutsReady === false}
-                      className="w-full rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                    >
-                      {buying === p.id ? "Starting checkout…" : payoutsReady === false ? "Not available" : "Buy now"}
-                    </button>
-                    <div className="flex gap-2">
-                    <button onClick={() => setEditing(p)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-hover">
+              <div className="pt-3">
+                <div className="line-clamp-1 text-[15px] font-medium text-foreground">{p.name}</div>
+                <div className="mt-1 text-[15px] font-medium text-foreground">{money(p.price_cents)}</div>
+                <button
+                  onClick={() => buy(p)}
+                  disabled={buying === p.id || payoutsReady === false}
+                  className="mt-3 w-full rounded-full bg-foreground px-3 py-2 text-xs font-semibold text-background disabled:opacity-50"
+                >
+                  {buying === p.id ? "Starting checkout…" : payoutsReady === false ? "Not available" : "Buy now"}
+                </button>
+                {canManage && (
+                  <div className="mt-2 flex gap-2">
+                    <button onClick={() => setEditing(p)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground">
                       <Pencil className="h-3 w-3" /> Edit
                     </button>
-                    <button onClick={() => remove(p.id)} className="inline-flex items-center justify-center rounded-full border border-border px-2.5 py-1.5 text-xs text-destructive hover:bg-destructive/10">
+                    <button onClick={() => remove(p.id)} aria-label="Delete product" className="inline-flex items-center justify-center rounded-full border border-border px-2.5 py-1.5 text-xs text-destructive">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                    </div>
                   </div>
-                ) : (
-                  <button
-                    onClick={() => buy(p)}
-                    disabled={buying === p.id || payoutsReady === false}
-                    className="w-full rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                  >
-                    {buying === p.id ? "Starting checkout…" : payoutsReady === false ? "Not available" : "Buy now"}
-                  </button>
                 )}
               </div>
             </div>
