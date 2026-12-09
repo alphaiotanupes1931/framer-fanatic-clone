@@ -436,7 +436,7 @@ export function PostCard({ post, currentUserId, onDelete, onPinnedChange, reason
         </a>
       )}
       {post.content && (
-        (mediaList.length === 0 && !(post.post_type === "text" && post.bg_color)) ? (
+        (mediaList.length === 0 && !post.link_url && !(post.post_type === "text" && post.bg_color)) ? (
           <div
             role="link"
             tabIndex={0}
