@@ -1,0 +1,1 @@
+- Patron cancellation uses `cancelMyPatronage` (verifies ownership, cancels the subscription immediately so no further charges) via the shared `MyPatronages` panel in Settings and the Patron tab.

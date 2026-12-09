@@ -43,4 +43,3 @@
 - Artist Patron tabs reuse organization donation checkout and webhook-maintained subscription records; public readers get counts only, while owner/admin rosters stay protected.
 
 - Event program architecture: see src/components/AGENTS.md.
-- Patron cancellation goes through `cancelMyPatronage`, which verifies the caller owns the patron record and cancels the subscription immediately, so cancelled patrons are never charged again; the shared `MyPatronages` panel appears in Settings and on the artist Patron tab.
