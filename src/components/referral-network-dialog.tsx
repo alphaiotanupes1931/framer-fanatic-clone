@@ -532,7 +532,7 @@ export function ReferralNetworkDialog({
             </button>
             <DialogHeader className="pb-1 space-y-0">
               <DialogTitle className="flex items-center gap-2 text-base font-bold text-primary-foreground sm:text-lg">
-                <Gift className="h-4 w-4 sm:h-5 sm:w-5" /> {title ?? (group ? `Invite Friends to ${group.name}` : "Your Referral Network")}
+                <Gift className="h-4 w-4 sm:h-5 sm:w-5" /> {title ?? (group ? "invite friends" : "Your Referral Network")}
               </DialogTitle>
             </DialogHeader>
             <p className="mt-1 text-xs text-primary-foreground/90 sm:text-sm">
