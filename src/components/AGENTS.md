@@ -1,5 +1,7 @@
 # Component rules
 
+- Festival saves keep rejection semantics for item dialogs; update posting, removal and list reordering use runFestivalSave to report failures, retain unsaved drafts and release posting state on either outcome.
+
 - Event activations use the shared editor/viewer with Activation labels while retaining events.programs for standalone storage; festival activations store string-encoded program arrays on their existing parent JSON item and resolve strictly by registration ID, preserving ticket synchronization and existing access policies. Each activation has an independent activation_rsvps list and optional JSON capacity enforced by RPC, separate from event admission.
 - Festival activation websites stay on the parent JSON item and resolve through the shared program/details query by registration ID; validate HTTP(S) links before showing them so preview and full-page links agree without extra reads or schema changes.
 

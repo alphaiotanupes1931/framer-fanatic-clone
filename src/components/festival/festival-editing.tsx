@@ -1,6 +1,7 @@
 import { DateTimePicker, FestivalDateTimePicker } from "@/components/shared/date-time-picker";
 import { EventProgramEditor } from "@/components/event-programs";
 import { eventPrograms, programWebsite } from "@/lib/event-programs";
+import { runFestivalSave } from "@/lib/festival-save-action";
 import { useEffect, useRef, useState } from "react";
 import { VendorBusinessField } from "@/components/festival/vendor-business-field";
 import { ArtistField } from "@/components/festival/artist-field";
@@ -369,7 +370,7 @@ export function EditableList<T extends ItemRecord>({
   };
 
   const remove = async (index: number) => {
-    await onChange(items.filter((_, i) => i !== index));
+    await runFestivalSave(() => onChange(items.filter((_, i) => i !== index)));
   };
 
   const move = async (from: number, to: number) => {
@@ -377,7 +378,7 @@ export function EditableList<T extends ItemRecord>({
     const next = [...items];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
-    await onChange(next);
+    await runFestivalSave(() => onChange(next));
   };
 
   return (

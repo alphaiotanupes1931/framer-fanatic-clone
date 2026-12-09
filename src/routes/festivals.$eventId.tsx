@@ -1,6 +1,7 @@
 import { DateTimePicker, FestivalHoursPicker } from "@/components/shared/date-time-picker";
 import { CalendarEventPreview, type CalendarPreviewState } from "@/components/shared/calendar-event-preview";
 import { stripHtml } from "@/lib/text-utils";
+import { runFestivalSave } from "@/lib/festival-save-action";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Img } from "@/components/shared/smart-img";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1549,12 +1550,14 @@ function FestivalDetailPage() {
                                 ...updates,
                               ];
                             }
-                            void saveDetails({ updates: next }).then(() => {
-                              setUpdateBody("");
-                              setUpdateImage(null);
-                              setUpdateType("Announcement");
-                              setEditingUpdateIdx(null);
-                              setUpdatePosting(false);
+                            void runFestivalSave(() => saveDetails({ updates: next }), {
+                              onSuccess: () => {
+                                setUpdateBody("");
+                                setUpdateImage(null);
+                                setUpdateType("Announcement");
+                                setEditingUpdateIdx(null);
+                              },
+                              onSettled: () => setUpdatePosting(false),
                             });
                           }}
                         >
@@ -1636,7 +1639,7 @@ function FestivalDetailPage() {
                               className="text-destructive"
                               onClick={() => {
                                 const next = updates.filter((_, i) => i !== idx);
-                                void saveDetails({ updates: next });
+                                void runFestivalSave(() => saveDetails({ updates: next }));
                               }}
                             >
                               Remove
