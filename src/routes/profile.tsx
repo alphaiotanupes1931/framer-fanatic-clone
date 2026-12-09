@@ -80,6 +80,7 @@ const PUBLIC_PROFILE_TABS = ["Posts","About","My Stories","Saved","Attending","O
 const TABS_ARTIST_BASE = FULL_PROFILE_TABS;
 const TABS_RESIDENT_BASE = FULL_PROFILE_TABS;
 function displayTabLabel(t: string, isPublicPreview: boolean) {
+  if (t === "Invite") return "invite friends";
   return isPublicPreview ? t.replace(/^My /, "") : t;
 }
 

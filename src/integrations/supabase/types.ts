@@ -2139,6 +2139,7 @@ export type Database = {
       }
       organization_products: {
         Row: {
+          category: string | null
           contact_email: string | null
           created_at: string
           description: string | null
@@ -2156,6 +2157,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          category?: string | null
           contact_email?: string | null
           created_at?: string
           description?: string | null
@@ -2172,6 +2174,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          category?: string | null
           contact_email?: string | null
           created_at?: string
           description?: string | null

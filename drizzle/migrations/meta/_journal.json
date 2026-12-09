@@ -610,6 +610,13 @@
       "when": 1796741681181,
       "tag": "0086_festival_follow_event_only",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796837898889,
+      "tag": "0087_product_category",
+      "breakpoints": true
     }
   ]
 }

@@ -866,7 +866,7 @@ export function OrgProfile() {
                 }`}
               >
                 {Icon && <Icon className="h-4 w-4" />}
-                {t}
+                {t === "Invite" ? "invite friends" : t}
                 {t === "Requests" && pendingCount > 0 && (
                   <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${active ? "bg-white text-[#d4580a]" : "bg-[#d4580a] text-white"}`}>
                     {pendingCount}

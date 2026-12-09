@@ -20,6 +20,7 @@ type Product = {
   requires_shipping: boolean | null;
   pickup_address: string | null;
   contact_email: string | null;
+  category: string | null;
 };
 
 type Order = {
@@ -63,6 +64,7 @@ export function StoreTab({
   const [orders, setOrders] = useState<Order[]>([]);
   const [showOrders, setShowOrders] = useState(false);
   const [choosing, setChoosing] = useState<Product | null>(null);
+  const [category, setCategory] = useState("All");
 
   const loadOrders = async () => {
     const { data } = await supabase
@@ -125,7 +127,10 @@ export function StoreTab({
     }
   };
 
-  const visible = canManage ? items : items.filter((i) => i.is_active);
+  const listed = canManage ? items : items.filter((i) => i.is_active);
+  const categories = Array.from(new Set(listed.map((i) => i.category?.trim()).filter((c): c is string => !!c))).sort();
+  const activeCategory = category === "All" || categories.includes(category) ? category : "All";
+  const visible = activeCategory === "All" ? listed : listed.filter((i) => i.category?.trim() === activeCategory);
 
   return (
     <div className="space-y-4">
@@ -226,10 +231,25 @@ export function StoreTab({
           {canManage ? "No products yet. Add your first one." : "Nothing for sale yet."}
         </div>
       ) : (
+        <>
+        {categories.length > 0 && (
+          <div className="flex gap-5 overflow-x-auto pb-1">
+            {["All", ...categories].map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                className={`min-h-[36px] shrink-0 border-b-2 px-1 py-1.5 text-sm font-medium transition ${activeCategory === c ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3">
           {visible.map((p) => (
             <div key={p.id} className="group">
-              <div className="aspect-square w-full overflow-hidden bg-secondary" title={p.description ?? undefined}>
+              <div className="aspect-square w-full overflow-hidden bg-secondary">
                 {p.image_url ? (
                   <Img src={p.image_url} alt={p.name} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
                 ) : (
@@ -241,6 +261,7 @@ export function StoreTab({
               <div className="pt-3">
                 <div className="line-clamp-1 text-[15px] font-medium text-foreground">{p.name}</div>
                 <div className="mt-1 text-[15px] font-medium text-foreground">{money(p.price_cents)}</div>
+                {p.description && <p className="mt-1 line-clamp-3 break-words text-sm leading-snug text-muted-foreground">{p.description}</p>}
                 <button
                   onClick={() => buy(p)}
                   disabled={buying === p.id || payoutsReady === false}
@@ -262,6 +283,7 @@ export function StoreTab({
             </div>
           ))}
         </div>
+        </>
       )}
     </div>
   );
@@ -280,6 +302,7 @@ function ProductForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [productCategory, setProductCategory] = useState(initial?.category ?? "");
   const [price, setPrice] = useState(initial ? (initial.price_cents / 100).toFixed(2) : "");
   const [inventory, setInventory] = useState(initial?.inventory != null ? String(initial.inventory) : "");
   const [imageUrl, setImageUrl] = useState(initial?.image_url ?? "");
@@ -298,6 +321,7 @@ function ProductForm({
       org_id: orgId,
       name: name.trim(),
       description: description.trim() || null,
+      category: productCategory.trim() || null,
       price_cents: cents,
       image_url: imageUrl || null,
       inventory: inventory.trim() === "" ? null : Math.max(0, parseInt(inventory, 10) || 0),
@@ -325,6 +349,7 @@ function ProductForm({
         <button onClick={onCancel} className="rounded-full p-1 text-muted-foreground hover:bg-hover"><X className="h-4 w-4" /></button>
       </div>
       <input className={inputCls} placeholder="Product name" value={name} onChange={(e) => setName(e.target.value)} />
+      <input className={inputCls} placeholder="Category (e.g. Apparel, Prints)" value={productCategory} onChange={(e) => setProductCategory(e.target.value)} />
       <textarea className={inputCls} rows={3} placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
       <div className="grid grid-cols-2 gap-3">
         <input className={inputCls} inputMode="decimal" placeholder="Price you net (e.g. 25.00)" value={price} onChange={(e) => setPrice(e.target.value)} />

@@ -21,7 +21,7 @@ export function InviteFriendsDialog({ open, onClose, profile, group }: InviteFri
       onClose={onClose}
       {...(profile !== undefined ? { profile } : {})}
       {...(group ? { group } : {})}
-      title={group ? `Invite Friends to ${group.name}` : "Invite Friends"}
+      title="invite friends"
     />
   );
 }
