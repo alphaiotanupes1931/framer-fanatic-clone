@@ -384,6 +384,9 @@ function ProductForm({
                   {i > 0 && (
                     <button type="button" onClick={() => setImages((l) => { const n = [...l]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })} aria-label="Move photo earlier" className="rounded-full bg-background/90 p-1 text-foreground"><ChevronLeft className="h-3 w-3" /></button>
                   )}
+                  {i < images.length - 1 && (
+                    <button type="button" onClick={() => setImages((l) => { const n = [...l]; [n[i], n[i + 1]] = [n[i + 1], n[i]]; return n; })} aria-label="Move photo later" className="rounded-full bg-background/90 p-1 text-foreground"><ChevronRight className="h-3 w-3" /></button>
+                  )}
                   <button type="button" onClick={() => setImages((l) => l.filter((_, k) => k !== i))} aria-label="Remove photo" className="rounded-full bg-background/90 p-1 text-destructive"><X className="h-3 w-3" /></button>
                 </div>
               </div>
