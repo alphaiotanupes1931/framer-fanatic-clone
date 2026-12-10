@@ -1,0 +1,2 @@
+ALTER TABLE public.organization_products ADD COLUMN IF NOT EXISTS images text[] NOT NULL DEFAULT '{}';
+UPDATE public.organization_products SET images = ARRAY[image_url] WHERE image_url IS NOT NULL AND image_url <> '' AND cardinality(images) = 0;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { navigateExternal, openExternalWindow, closeExternalWindow } from "@/lib/external-nav";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Plus, Trash2, Pencil, ShoppingBag, X, Package, Truck, MapPin } from "lucide-react";
+import { Loader2, Plus, Trash2, Pencil, ShoppingBag, X, Package, Truck, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Img } from "@/components/shared/smart-img";
 import { ImageUpload } from "@/components/shared/image-upload";
@@ -21,7 +21,15 @@ type Product = {
   pickup_address: string | null;
   contact_email: string | null;
   category: string | null;
+  images?: string[] | null;
 };
+
+const MAX_PRODUCT_IMAGES = 6;
+function productImages(p: Product): string[] {
+  const list = (p.images ?? []).filter(Boolean);
+  if (list.length) return list;
+  return p.image_url ? [p.image_url] : [];
+}
 
 type Order = {
   id: string;
@@ -59,6 +67,7 @@ export function StoreTab({
   const [items, setItems] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Product | "new" | null>(null);
+  const [viewing, setViewing] = useState<Product | null>(null);
   const [payoutsReady, setPayoutsReady] = useState<boolean | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -215,6 +224,10 @@ export function StoreTab({
         </div>
       )}
 
+      {viewing && (
+        <ProductGallery product={viewing} onClose={() => setViewing(null)} />
+      )}
+
       {editing && (
         <ProductForm
           orgId={orgId}
@@ -249,7 +262,7 @@ export function StoreTab({
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3">
           {visible.map((p) => (
             <div key={p.id} className="group">
-              <div className="aspect-square w-full overflow-hidden bg-secondary">
+              <button type="button" onClick={() => setViewing(p)} aria-label={`View ${p.name} photos`} className="relative block aspect-square w-full overflow-hidden bg-secondary">
                 {p.image_url ? (
                   <Img src={p.image_url} alt={p.name} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
                 ) : (
@@ -257,7 +270,10 @@ export function StoreTab({
                     <ShoppingBag className="h-8 w-8 text-muted-foreground/50" />
                   </div>
                 )}
-              </div>
+                {productImages(p).length > 1 && (
+                  <span className="absolute bottom-2 right-2 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-medium text-foreground">+{productImages(p).length - 1}</span>
+                )}
+              </button>
               <div className="pt-3">
                 <div className="line-clamp-1 text-[15px] font-medium text-foreground">{p.name}</div>
                 <div className="mt-1 text-[15px] font-medium text-foreground">{money(p.price_cents)}</div>
@@ -305,7 +321,7 @@ function ProductForm({
   const [productCategory, setProductCategory] = useState(initial?.category ?? "");
   const [price, setPrice] = useState(initial ? (initial.price_cents / 100).toFixed(2) : "");
   const [inventory, setInventory] = useState(initial?.inventory != null ? String(initial.inventory) : "");
-  const [imageUrl, setImageUrl] = useState(initial?.image_url ?? "");
+  const [images, setImages] = useState<string[]>(initial ? productImages(initial).slice(0, MAX_PRODUCT_IMAGES) : []);
   const [active, setActive] = useState(initial?.is_active ?? true);
   const [needsShipping, setNeedsShipping] = useState(initial?.requires_shipping ?? true);
   const [pickupAddress, setPickupAddress] = useState(initial?.pickup_address ?? "");
@@ -323,7 +339,8 @@ function ProductForm({
       description: description.trim() || null,
       category: productCategory.trim() || null,
       price_cents: cents,
-      image_url: imageUrl || null,
+      image_url: images[0] ?? null,
+      images: images.slice(0, MAX_PRODUCT_IMAGES),
       inventory: inventory.trim() === "" ? null : Math.max(0, parseInt(inventory, 10) || 0),
       is_active: active,
       requires_shipping: needsShipping,
@@ -355,7 +372,28 @@ function ProductForm({
         <input className={inputCls} inputMode="decimal" placeholder="Price you net (e.g. 25.00)" value={price} onChange={(e) => setPrice(e.target.value)} />
         <input className={inputCls} inputMode="numeric" placeholder="Inventory (blank = unlimited)" value={inventory} onChange={(e) => setInventory(e.target.value)} />
       </div>
-      <ImageUpload value={imageUrl} onChange={setImageUrl} label="Upload product photo" />
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-muted-foreground">Photos ({images.length}/{MAX_PRODUCT_IMAGES}). The first photo is the cover.</div>
+        {images.length > 0 && (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {images.map((url, i) => (
+              <div key={url + i} className="relative aspect-square overflow-hidden rounded-lg bg-secondary">
+                <Img src={url} alt={`Product photo ${i + 1}`} className="h-full w-full object-cover" />
+                {i === 0 && <span className="absolute left-1 top-1 rounded-full bg-background/90 px-1.5 text-[10px] font-semibold text-foreground">Cover</span>}
+                <div className="absolute bottom-1 right-1 flex gap-1">
+                  {i > 0 && (
+                    <button type="button" onClick={() => setImages((l) => { const n = [...l]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; })} aria-label="Move photo earlier" className="rounded-full bg-background/90 p-1 text-foreground"><ChevronLeft className="h-3 w-3" /></button>
+                  )}
+                  <button type="button" onClick={() => setImages((l) => l.filter((_, k) => k !== i))} aria-label="Remove photo" className="rounded-full bg-background/90 p-1 text-destructive"><X className="h-3 w-3" /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {images.length < MAX_PRODUCT_IMAGES && (
+          <ImageUpload key={images.length} value="" onChange={(url) => url && setImages((l) => (l.length < MAX_PRODUCT_IMAGES ? [...l, url] : l))} label={images.length ? "Add another photo" : "Upload product photo"} />
+        )}
+      </div>
       <label className="flex items-center gap-2 text-sm text-muted-foreground">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Listed for sale
       </label>
@@ -374,6 +412,64 @@ function ProductForm({
           {saving ? "Saving…" : "Save product"}
         </button>
         <button onClick={onCancel} className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-foreground">Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+function ProductGallery({ product, onClose }: { product: Product; onClose: () => void }) {
+  const imgs = productImages(product);
+  const [idx, setIdx] = useState(0);
+  const [touchX, setTouchX] = useState<number | null>(null);
+  const go = (d: number) => setIdx((i) => (imgs.length ? (i + d + imgs.length) % imgs.length : 0));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-4" onClick={onClose}>
+      <div role="dialog" aria-label={product.name} className="w-full max-w-lg space-y-3 rounded-2xl border border-border bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 truncate text-base font-semibold text-foreground">{product.name}</div>
+          <button onClick={onClose} aria-label="Close" className="shrink-0 rounded-full p-1 text-muted-foreground"><X className="h-4 w-4" /></button>
+        </div>
+        <div
+          className="relative aspect-square w-full overflow-hidden bg-secondary"
+          onTouchStart={(e) => setTouchX(e.touches[0]?.clientX ?? null)}
+          onTouchEnd={(e) => {
+            const end = e.changedTouches[0]?.clientX;
+            if (touchX != null && end != null && Math.abs(end - touchX) > 40) go(end < touchX ? 1 : -1);
+            setTouchX(null);
+          }}
+        >
+          {imgs.length ? (
+            <Img src={imgs[idx]} alt={`${product.name} photo ${idx + 1}`} className="h-full w-full object-contain" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center"><ShoppingBag className="h-10 w-10 text-muted-foreground/50" /></div>
+          )}
+          {imgs.length > 1 && (
+            <>
+              <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-background/90 p-2 text-foreground"><ChevronLeft className="h-4 w-4" /></button>
+              <button type="button" onClick={() => go(1)} aria-label="Next photo" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-background/90 p-2 text-foreground"><ChevronRight className="h-4 w-4" /></button>
+            </>
+          )}
+        </div>
+        {imgs.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto">
+            {imgs.map((u, i) => (
+              <button key={u + i} type="button" onClick={() => setIdx(i)} aria-label={`Show photo ${i + 1}`} className={`h-14 w-14 shrink-0 overflow-hidden border-2 ${i === idx ? "border-foreground" : "border-transparent"}`}>
+                <Img src={u} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="text-[15px] font-medium text-foreground">{money(product.price_cents)}</div>
+        {product.description && <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{product.description}</p>}
       </div>
     </div>
   );
