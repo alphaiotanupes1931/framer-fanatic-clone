@@ -20,10 +20,7 @@ import {
   Check,
   Link2,
   Mail,
-  Users,
-  UserCheck,
   Loader2,
-  Crown,
   Send,
   X,
   Upload,
@@ -56,27 +53,6 @@ const makeToken = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`)
     .replace(/-/g, "")
     .slice(0, 24);
-
-const TIERS = [
-  {
-    level: 1,
-    points: 5,
-    label: "Direct invite",
-    description: "You get 5 points for every friend who joins.",
-  },
-  {
-    level: 2,
-    points: 3,
-    label: "Their invite",
-    description: "When your friends invite others, you earn 3 points.",
-  },
-  {
-    level: 3,
-    points: 1,
-    label: "Extended chain",
-    description: "Their friends invite more people, you still get 1 point.",
-  },
-];
 
 
 export function ReferralNetworkDialog({
@@ -165,7 +141,6 @@ export function ReferralNetworkDialog({
       setUploadingImage(false);
     }
   };
-  const [stats, setStats] = useState({ total: 0, joined: 0, points: 0, level1: 0, level2: 0, level3: 0 });
   const [invites, setInvites] = useState<any[]>([]);
   const [inviteScope, setInviteScope] = useState<"recent" | "all">("recent");
   const [inviteSearch, setInviteSearch] = useState("");
@@ -252,28 +227,8 @@ export function ReferralNetworkDialog({
       }
       return { data: all };
     };
-    const [invitesRes, networkRes] = await Promise.all([
-      fetchAllInvites(),
-      // Counts all three referral levels, so points match the tiers shown above.
-      supabase.rpc("referral_network_stats", { _user_id: user.id }),
-    ]);
-    const inviteRows = invitesRes.data ?? [];
-    const net = (Array.isArray(networkRes.data) ? networkRes.data[0] : networkRes.data) as
-      | { level1: number; level2: number; level3: number; points: number }
-      | null
-      | undefined;
-    const level1 = net?.level1 ?? 0;
-    const level2 = net?.level2 ?? 0;
-    const level3 = net?.level3 ?? 0;
-    setInvites(inviteRows);
-    setStats({
-      total: inviteRows.length,
-      joined: level1 + level2 + level3,
-      points: net?.points ?? level1 * 5,
-      level1,
-      level2,
-      level3,
-    });
+    const invitesRes = await fetchAllInvites();
+    setInvites(invitesRes.data ?? []);
     setLoadingInvites(false);
   };
 
@@ -535,64 +490,9 @@ export function ReferralNetworkDialog({
                 <Gift className="h-4 w-4 sm:h-5 sm:w-5" /> {title ?? (group ? "invite friends" : "Your Referral Network")}
               </DialogTitle>
             </DialogHeader>
-            <p className="mt-1 text-xs text-primary-foreground/90 sm:text-sm">
-              {group
-                ? `Invite friends to ${group.name} and earn points at every level of the chain.`
-                : "Invite friends and earn points at every level of the chain."}
-            </p>
           </div>
 
           <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
-          {/* How it works */}
-          <div className="mb-4">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              How it works
-            </h3>
-            <div className="grid grid-cols-3 gap-2">
-              {TIERS.map((tier) => (
-                <div
-                  key={tier.level}
-                  className="relative rounded-lg border border-border bg-card p-2 pt-3 text-center"
-                >
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-primary-foreground">
-                    T{tier.level}
-                  </div>
-                  <div className="text-lg font-bold text-primary sm:text-xl">
-                    +{tier.points}
-                  </div>
-                  <div className="text-[10px] font-semibold text-foreground sm:text-xs">
-                    {tier.label}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">
-                    {tier.level === 1 ? stats.level1 : tier.level === 2 ? stats.level2 : stats.level3} joined
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="mb-4 grid grid-cols-3 gap-2">
-            <div className="rounded-lg border border-border bg-muted/30 p-2 text-center">
-              <div className="flex items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground sm:text-xs">
-                <Users className="h-3 w-3" /> Invited
-              </div>
-              <div className="mt-0.5 text-lg font-bold text-foreground sm:text-xl">{stats.total}</div>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-2 text-center">
-              <div className="flex items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground sm:text-xs">
-                <UserCheck className="h-3 w-3" /> Joined
-              </div>
-              <div className="mt-0.5 text-lg font-bold text-foreground sm:text-xl">{stats.joined}</div>
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-2 text-center">
-              <div className="flex items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground sm:text-xs">
-                <Crown className="h-3 w-3" /> Points
-              </div>
-              <div className="mt-0.5 text-lg font-bold text-primary sm:text-xl">{stats.points}</div>
-            </div>
-          </div>
-
           {/* Tabs */}
           <Tabs value={tab} onValueChange={setTab} className="w-full">
             <TabsList className="w-full">

@@ -5,7 +5,8 @@ import { AppLayout } from "@/components/app-layout";
 import { useAuthState } from "@/components/public-preview";
 import { HeroBanner } from "@/components/shared/hero-banner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { FileText, MessageCircle, Heart, Gift } from "lucide-react";
+import { FileText, MessageCircle, Heart, Gift, Mail } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SmartAvatarImage } from "@/components/shared/smart-img";
 import { pageHead } from "@/lib/seo";
 import { useCachedFetch } from "@/hooks/use-cached-fetch";
@@ -19,6 +20,12 @@ type Row = {
   id: string; display_name: string | null; username: string | null; avatar_url: string | null;
   posts: number; comments: number; likes: number; referrals: number; points: number;
 };
+
+const REFERRAL_TIERS = [
+  { level: "T1", points: 5, label: "Direct invite", description: "You get 5 points for every friend who joins." },
+  { level: "T2", points: 3, label: "Their invite", description: "When your friends invite others, you earn 3 points." },
+  { level: "T3", points: 1, label: "Extended chain", description: "When their friends invite more people, you still get 1 point." },
+];
 
 function LeaderboardPage() {
   const auth = useAuthState();
@@ -106,44 +113,69 @@ function LeaderboardPage() {
     <AppLayout>
       <HeroBanner title="Baltimore 100" subtitle="Top 100 people who keep Planet Baltimore moving." />
       <div className="h-6" />
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-6 rounded-2xl border border-neutral-200 bg-white px-6 py-4 text-sm text-neutral-600">
-          <span className="flex items-center gap-2 transition-colors hover:text-orange-600"><FileText className="h-4 w-4" /> <b>5 pts</b> / post or story</span>
-          <span className="flex items-center gap-2 transition-colors hover:text-orange-600"><MessageCircle className="h-4 w-4" /> <b>2 pts</b> / comment</span>
-          <span className="flex items-center gap-2 transition-colors hover:text-orange-600"><Heart className="h-4 w-4" /> <b>1 pt</b> / like received</span>
-          <span className="flex items-center gap-2 transition-colors hover:text-orange-600"><Gift className="h-4 w-4" /> <b>5 pts</b> / referral</span>
-        </div>
+      <Tabs defaultValue="leaderboard" className="space-y-4">
+        <TabsList className="grid w-full max-w-sm grid-cols-2">
+          <TabsTrigger value="leaderboard">leaderboard</TabsTrigger>
+          <TabsTrigger value="how-it-works">how it works</TabsTrigger>
+        </TabsList>
 
-        {rows.length === 0 && <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center text-neutral-500">No activity yet.</div>}
+        <TabsContent value="how-it-works" className="mt-0 space-y-4">
+          <div className="flex flex-wrap items-center gap-6 rounded-2xl border border-neutral-200 bg-white px-6 py-4 text-sm text-neutral-600">
+            <span className="flex items-center gap-2 transition-colors hover:text-orange-600"><FileText className="h-4 w-4" /> <b>5 pts</b> / post or story</span>
+            <span className="flex items-center gap-2 transition-colors hover:text-orange-600"><MessageCircle className="h-4 w-4" /> <b>2 pts</b> / comment</span>
+            <span className="flex items-center gap-2 transition-colors hover:text-orange-600"><Heart className="h-4 w-4" /> <b>1 pt</b> / like received</span>
+            <span className="flex items-center gap-2 transition-colors hover:text-orange-600"><Gift className="h-4 w-4" /> <b>5 pts</b> / referral</span>
+          </div>
 
-        {rows.map((r, i) => {
-          const content = (
-            <>
-              <div className="w-10 text-lg font-bold text-neutral-400">{i + 1}</div>
-              <Avatar className="h-12 w-12">
-                {r.avatar_url && <SmartAvatarImage src={r.avatar_url} />}
-                <AvatarFallback className="bg-orange-100 text-orange-700">{(r.display_name || r.username || "U")[0].toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <div className="font-bold">{r.display_name || r.username || "Anonymous"}</div>
-                <div className="mt-0.5 flex gap-3 text-xs text-neutral-500">
-                  <span className="flex items-center gap-1.5 transition-colors hover:text-orange-600"><FileText className="h-4 w-4" /> {r.posts}</span>
-                  <span className="flex items-center gap-1.5 transition-colors hover:text-orange-600"><MessageCircle className="h-4 w-4" /> {r.comments}</span>
-                  <span className="flex items-center gap-1.5 transition-colors hover:text-orange-600"><Heart className="h-4 w-4" /> {r.likes}</span>
-                  <span className="flex items-center gap-1.5 transition-colors hover:text-orange-600"><Gift className="h-4 w-4" /> {r.referrals}</span>
+          <div className="rounded-2xl border border-neutral-200 bg-white p-6">
+            <div className="flex items-center gap-2 text-sm font-bold text-neutral-800"><Mail className="h-4 w-4" /> Email referrals</div>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+              Invite friends by email or share your referral link. You earn points when people join through your link and when your invite chain grows.
+            </p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              {REFERRAL_TIERS.map((tier) => (
+                <div key={tier.level} className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                  <div className="text-xs font-bold uppercase tracking-wide text-orange-600">{tier.level} · +{tier.points} pts</div>
+                  <div className="mt-1 text-sm font-bold text-neutral-800">{tier.label}</div>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">{tier.description}</p>
                 </div>
-              </div>
-              <div className="text-lg font-bold text-orange-600">{r.points} <span className="text-sm font-normal text-neutral-400">pts</span></div>
-            </>
-          );
-          const className = "flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white px-5 py-4 transition hover:border-orange-300 hover:shadow-sm";
-          return r.username ? (
-            <Link key={r.id} to="/$username" params={{ username: r.username }} className={className}>{content}</Link>
-          ) : (
-            <div key={r.id} className={className}>{content}</div>
-          );
-        })}
-      </div>
+              ))}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="leaderboard" className="mt-0 space-y-4">
+          {rows.length === 0 && <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center text-neutral-500">No activity yet.</div>}
+
+          {rows.map((r, i) => {
+            const content = (
+              <>
+                <div className="w-10 text-lg font-bold text-neutral-400">{i + 1}</div>
+                <Avatar className="h-12 w-12">
+                  {r.avatar_url && <SmartAvatarImage src={r.avatar_url} />}
+                  <AvatarFallback className="bg-orange-100 text-orange-700">{(r.display_name || r.username || "U")[0].toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold">{r.display_name || r.username || "Anonymous"}</div>
+                  <div className="mt-0.5 flex gap-3 text-xs text-neutral-500">
+                    <span className="flex items-center gap-1.5 transition-colors hover:text-orange-600"><FileText className="h-4 w-4" /> {r.posts}</span>
+                    <span className="flex items-center gap-1.5 transition-colors hover:text-orange-600"><MessageCircle className="h-4 w-4" /> {r.comments}</span>
+                    <span className="flex items-center gap-1.5 transition-colors hover:text-orange-600"><Heart className="h-4 w-4" /> {r.likes}</span>
+                    <span className="flex items-center gap-1.5 transition-colors hover:text-orange-600"><Gift className="h-4 w-4" /> {r.referrals}</span>
+                  </div>
+                </div>
+                <div className="text-lg font-bold text-orange-600">{r.points} <span className="text-sm font-normal text-neutral-400">pts</span></div>
+              </>
+            );
+            const className = "flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white px-5 py-4 transition hover:border-orange-300 hover:shadow-sm";
+            return r.username ? (
+              <Link key={r.id} to="/$username" params={{ username: r.username }} className={className}>{content}</Link>
+            ) : (
+              <div key={r.id} className={className}>{content}</div>
+            );
+          })}
+        </TabsContent>
+      </Tabs>
     </AppLayout>
   );
 }
