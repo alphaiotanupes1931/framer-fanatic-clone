@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MentionField } from "@/components/shared/mention-input";
 import { Label } from "@/components/ui/label";
-import { ImagePlus, Camera, Loader2, Video as VideoIcon, Type as TypeIcon, X, Users, Globe, Lock, Star, Music } from "lucide-react";
+import { ImagePlus, Camera, Loader2, Video as VideoIcon, Type as TypeIcon, X, Users, Globe, Music } from "lucide-react";
 import { toast } from "sonner";
 import { Img, SmartVideo, SmartAudio } from "@/components/shared/smart-img";
 import { STORED_URL_TTL, compressImage } from "@/lib/image-compress";
@@ -27,7 +27,11 @@ export const Route = createFileRoute("/create-post")({
 });
 
 type PostType = "text" | "photo" | "video" | "audio";
-type Visibility = "public" | "followers" | "close_friends" | "only_me";
+type Visibility = "public" | "followers";
+
+function normalizeVisibility(value: string | null | undefined): Visibility {
+  return value === "followers" ? "followers" : "public";
+}
 
 const CATEGORIES = [
   "General","Music","Art","Community","Event","Food","Nightlife","Wellness","Fashion","Sports","News","Question","Other",
@@ -246,7 +250,7 @@ function CreatePostPage() {
         font_size: postType === "text" ? fontSize : null,
         category,
         tag: tag.trim() || null,
-        visibility,
+        visibility: normalizeVisibility(visibility),
         excluded_user_ids: isCommunityPost ? [] : excluded.map((e) => e.id),
         neighborhood: neighborhood.trim() || null,
         also_public: isCommunityPost && alsoPublic,
@@ -272,8 +276,6 @@ function CreatePostPage() {
   const visibilityOpts: { id: Visibility; label: string; hint: string; Icon: typeof Globe }[] = [
     { id: "public",         label: "Public",         hint: "Anyone can see",        Icon: Globe },
     { id: "followers",      label: "Followers only", hint: "People who follow you", Icon: Users },
-    { id: "close_friends",  label: "Close friends",  hint: "Your close friends",    Icon: Star },
-    { id: "only_me",        label: "Only me",        hint: "Private",               Icon: Lock },
   ];
 
   return (
@@ -574,7 +576,7 @@ function CreatePostPage() {
           {!isCommunityPost && (<>
           <div className="mt-10 space-y-2">
             <Label className="text-sm font-medium">Who can see this?</Label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2">
               {visibilityOpts.map(({ id, label, hint, Icon }) => {
                 const active = visibility === id;
                 return (
