@@ -13,7 +13,7 @@ import { AppLayout, useCurrentProfile } from "@/components/app-layout";
 import { ImageUpload } from "@/components/shared/image-upload";
 import { FileUpload } from "@/components/shared/file-upload";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Camera, MapPin, Pencil, UserPlus, MessageCircle, BookOpen, CreditCard, ExternalLink, CheckCircle2, AlertCircle, ChevronDown, Link as LinkIcon, Mic2, Users, LayoutGrid, Rss, Bookmark, Calendar, CalendarCheck, Ticket, Shield, BarChart3, Mail, Palette, Layers, Image as ImageIcon, MessageSquare, FileText, Send, Gift, ChevronLeft, ChevronRight, X as XIcon, Play, Lock as LockIcon, Globe as GlobeIcon } from "lucide-react";
+import { Camera, MapPin, Pencil, UserPlus, MessageCircle, BookOpen, CreditCard, ExternalLink, CheckCircle2, AlertCircle, ChevronDown, Link as LinkIcon, Mic2, Users, LayoutGrid, Rss, Bookmark, Calendar, CalendarCheck, Ticket, Shield, BarChart3, Mail, Palette, Layers, Image as ImageIcon, MessageSquare, FileText, Send, ChevronLeft, ChevronRight, X as XIcon, Play, Lock as LockIcon, Globe as GlobeIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { MessageFollowersModal } from "@/components/message-followers-modal";
 import { Badge } from "@/components/ui/badge";
@@ -462,7 +462,6 @@ function ProfilePage() {
                 path={`/${profile?.username || profile?.id || ""}`}
                 pageName={profile?.display_name || profile?.username || "this profile"}
               />
-              <Link to="/create-story" aria-label="Write a story" className="rounded-full bg-[#d4580a]/10 p-2 text-[#d4580a] hover:bg-[#d4580a]/20 sm:p-2.5"><BookOpen className="h-4 w-4" /></Link>
               <Link to="/create-post" aria-label="Create post" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#d4580a]/10 text-lg font-semibold leading-none text-[#d4580a] hover:bg-[#d4580a]/20 sm:h-9 sm:w-9">+</Link>
               <Link to="/edit-profile" aria-label="Edit profile" className="rounded-full bg-secondary p-2 hover:bg-secondary sm:p-2.5"><Pencil className="h-4 w-4" /></Link>
               <Link
@@ -476,14 +475,6 @@ function ProfilePage() {
               </Link>
               <button type="button" onClick={() => setMsgOpen(true)} aria-label="Message followers" className="rounded-full bg-secondary p-2 hover:bg-secondary sm:p-2.5"><MessageCircle className="h-4 w-4" /></button>
               <button type="button" onClick={() => setInviteOpen(true)} aria-label="Invite friends" title="Invite friends to Planet Baltimore" className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-2 text-xs font-semibold hover:bg-secondary sm:py-2.5"><UserPlus className="h-4 w-4" /> invite friends</button>
-              <button type="button" onClick={() => setReferralOpen(true)} aria-label="Referral network" className="relative rounded-full bg-[#d4580a]/10 p-2 text-[#d4580a] hover:bg-[#d4580a]/20 sm:p-2.5">
-                <Gift className="h-4 w-4" />
-                {stats.referrals > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#d4580a] px-1 text-[10px] font-bold text-white">
-                    {stats.referrals}
-                  </span>
-                )}
-              </button>
             </div>
             )}
           </div>
@@ -616,7 +607,7 @@ function ProfilePage() {
             ) : tab === "Memberships" ? (
               profile ? <PersonMembershipsTab userId={profile.id} isSelf /> : null
             ) : tab === "My Stories" ? (
-              profile ? <MyWritingsTab userId={profile.id} /> : null
+              profile ? <MyWritingsTab userId={profile.id} showWriteAction={!publicPreview} /> : null
             ) : tab === "Saved" ? (
               <SavedTab />
             ) : tab === "Attending" ? (
@@ -1902,7 +1893,7 @@ function MyPagesTab({ profile, isArtist }: { profile: any; isArtist: boolean }) 
   );
 }
 
-function MyWritingsTab({ userId }: { userId: string }) {
+function MyWritingsTab({ userId, showWriteAction }: { userId: string; showWriteAction: boolean }) {
   const [publishing, setPublishing] = useState<string | null>(null);
   const [rows, setRows] = useState<Array<{ id: string; title: string; excerpt: string | null; cover_url: string | null; created_at: string; status: string }>>([]);
   const [loading, setLoading] = useState(true);
@@ -1938,7 +1929,7 @@ function MyWritingsTab({ userId }: { userId: string }) {
   const header = (
     <div className="mx-auto mb-4 flex w-full max-w-6xl items-center justify-between gap-3">
       <div className="text-sm text-muted-foreground">{rows.length} {rows.length === 1 ? "story" : "stories"}</div>
-      <Link to="/create-story" className="inline-flex items-center rounded-full bg-[#d4580a] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b8480a]">Write a story</Link>
+      {showWriteAction && <Link to="/create-story" className="inline-flex items-center rounded-full bg-[#d4580a] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b8480a]">Write a story</Link>}
     </div>
   );
 
