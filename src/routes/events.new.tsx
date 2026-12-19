@@ -588,7 +588,6 @@ function NewEventPage() {
             </Field>
 
             <Field label="End Date & Time" optional>
-              <div className="h-[34px] mb-2" />
               <DateTimePicker label="End Date & Time" kind="datetime" value={form.ends_at} onChange={(value) => set("ends_at", value)} min={form.starts_at || localNowValue()} />
             </Field>
           </div>
