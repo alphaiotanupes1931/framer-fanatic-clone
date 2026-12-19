@@ -1,3 +1,4 @@
+import { PublicPersonHeader } from "@/components/profile/public-person-header";
 import { getFollowedPages } from "@/lib/followed-pages";
 import { chooseFollowMode } from "@/components/shared/follow-mode-dialog";
 import { goBackOnClick } from "@/lib/go-back";
@@ -7,18 +8,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLayout, useCurrentProfile } from "@/components/app-layout";
 import {
-  MapPin, MessageCircle, UserPlus, UserCheck, Globe, ArrowLeft,
-  Send, Star, Trash2, Grid3x3,
+  MapPin, Globe, ArrowLeft,
+  Star, Trash2, Grid3x3,
   Calendar, ChevronDown, ChevronLeft, ChevronRight, X as XIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatCategory } from "@/lib/format-category";
-import { titleCase } from "@/lib/utils";
 import { sortPosts } from "@/lib/sort-posts";
 import { PROFILE_TAGS } from "@/lib/categories";
 import { FollowListDialog } from "@/components/follow-list-dialog";
-import { ShareButtons } from "@/components/shared/share-buttons";
-import { PageQrCodeButton } from "@/components/shared/page-qr-code";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { bannerLabelForArtist } from "@/lib/artist-tabs";
 import { BannerWatermark } from "@/components/shared/banner-watermark";
@@ -37,7 +35,6 @@ import { Img, SmartVideo } from "@/components/shared/smart-img";
 import { RepostTile } from "@/components/shared/repost-tile";
 import { useSmartImageUrl } from "@/components/smart-image";
 import { PostSplitView } from "@/components/shared/post-split-view";
-import { RichHtml } from "@/components/rich-html";
 import { setMyProfileKind } from "@/lib/profile-kind";
 import { Grid2x2, Info, BookOpen, Bookmark, CalendarCheck, LayoutGrid, Users2 } from "lucide-react";
 
@@ -246,17 +243,7 @@ function PublicProfilePage() {
     setIsFounder(next);
     toast.success(next ? "Founding Member badge granted" : "Founding Member badge removed");
   };
-  const hashtags = useMemo(() => {
-    if (!profile) return [] as string[];
-    const fromBio = Array.from(new Set((profile.bio || "").match(/#[A-Za-z0-9_]+/g) || []));
-    if (fromBio.length) return fromBio;
-    const cat = formatCategory(profile.category, profile.role);
-    const parts: string[] = [];
-    if (cat) parts.push(`#${cat.toLowerCase().replace(/\s+/g, "")}`);
-    if (profile.neighborhood) parts.push(`#${profile.neighborhood.toLowerCase().replace(/\s+/g, "")}`);
-    if (profile.role) parts.push(`#${profile.role.toLowerCase()}`);
-    return Array.from(new Set(parts));
-  }, [profile]);
+
 
   const deletePage = async () => {
     if (!profile) return;
@@ -371,32 +358,11 @@ function PublicProfilePage() {
       </div>
 
       <div className="px-4 pb-6 sm:px-6">
-      {/* Avatar uses the same placement as the account owner's profile. */}
-      <div className="relative mt-4">
-        <div className="relative inline-block">
-          <button
-            type="button"
-            onClick={() => profile.avatar_url && setAvatarOpen(true)}
-            disabled={!profile.avatar_url}
-            aria-label={profile.avatar_url ? `View ${profile.display_name || profile.username} profile photo` : "No profile photo"}
-            className="relative h-20 w-20 overflow-hidden rounded-full bg-neutral-200 ring-4 ring-background disabled:cursor-default sm:h-24 sm:w-24"
-          >
-            {profile.avatar_url && (
-              <Img src={profile.avatar_url} alt={profile.display_name || ""} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Name + meta */}
-      <div className="mt-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold leading-tight text-neutral-900 sm:text-[26px]">
-            {titleCase(profile.display_name) || profile.username}
-          </h1>
-          {profile.username && (
-            <p className="w-full text-sm text-muted-foreground">@{profile.username}</p>
-          )}
+      <PublicPersonHeader
+        profile={profile} stats={stats} isFollowing={isFollowing} showActions={!isSelf}
+        onAvatar={() => setAvatarOpen(true)} onFollow={toggleFollow} onMessage={startMessage}
+        onFollowList={setFollowList}
+        nameExtras={<>
           {isAdmin && isFounder && (
             <span title="Visible to admins only" className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
               <Star className="h-3 w-3" /> Founding Member
@@ -412,45 +378,8 @@ function PublicProfilePage() {
               <Star className="h-3 w-3" /> {isFounder ? "Remove Founding" : "Grant Founding"}
             </button>
           )}
-        </div>
-        {/* Category + actions moved below the name */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <ShareButtons
-            path={`/${profile.username}`}
-            title={profile.display_name || profile.username || ""}
-            size="sm"
-            buttonClassName="grid h-9 w-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700 hover:text-[#d4580a]"
-            preview={{
-              type: "profile",
-              id: profile.username || "",
-              url: `/${profile.username}`,
-              title: profile.display_name || profile.username || "",
-              excerpt: profile.bio || null,
-              image: profile.avatar_url || null,
-            }}
-          />
-          <PageQrCodeButton
-            path={`/${profile.username || profile.id}`}
-            pageName={profile.display_name || profile.username || "this profile"}
-          />
-          {!isSelf && (
-            <button
-              onClick={toggleFollow}
-              className={`inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-4 py-2 text-sm font-semibold disabled:opacity-60 ${
-                isFollowing ? "bg-white text-neutral-700" : "bg-white text-neutral-800 hover:text-[#d4580a]"
-              }`}
-            >
-              {isFollowing ? <><UserCheck className="h-4 w-4" /> Following</> : <><UserPlus className="h-4 w-4" /> Follow</>}
-            </button>
-          )}
-        </div>
-        {profile.bio && (
-          /<[a-z][\s\S]*>/i.test(profile.bio) ? (
-            <RichHtml html={profile.bio} className="mt-3 max-w-3xl text-[15px] text-neutral-700" />
-          ) : (
-            <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-neutral-700 whitespace-pre-wrap">{profile.bio}</p>
-          )
-        )}
+        </>}
+        metadata={
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500">
           {(profile.neighborhood || isOwner) && (
             <>
@@ -498,35 +427,9 @@ function PublicProfilePage() {
             </>
           )}
         </div>
-
-        {/* Stats */}
-        <div className="mt-5 grid grid-cols-4 gap-2 text-center text-xs sm:flex sm:gap-10 sm:text-left sm:text-sm">
-          <div>
-            <div className="text-base font-bold text-neutral-900 sm:text-lg">{stats.posts}</div>
-            <div className="text-neutral-500">Posts</div>
-          </div>
-          <button type="button" onClick={() => setFollowList("followers")} className="hover:text-[#d4580a]">
-            <div className="text-base font-bold text-neutral-900 sm:text-lg">{stats.followers}</div>
-            <div className="text-neutral-500">Followers</div>
-          </button>
-          <button type="button" onClick={() => setFollowList("following")} className="hover:text-[#d4580a]">
-            <div className="text-base font-bold text-neutral-900 sm:text-lg">{stats.following}</div>
-            <div className="text-neutral-500">Following</div>
-          </button>
-          <button type="button" onClick={() => setFollowList("referrals")} className="hover:text-[#d4580a]">
-            <div className="text-base font-bold text-neutral-900 sm:text-lg">{stats.referrals}</div>
-            <div className="text-neutral-500">Referrals</div>
-          </button>
-        </div>
-
-        {hashtags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {hashtags.map((h) => (
-              <span key={h} className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700">{h}</span>
-            ))}
-          </div>
-        )}
-
+        }
+      />
+      <div>
         {isOwner && isArtistView && (
           <div className="mt-4 relative inline-block">
             <button
@@ -556,12 +459,6 @@ function PublicProfilePage() {
         {/* Action row. This page is only ever another person's profile, so it
             never shows owner controls (Edit Profile / Remove Artist Page). */}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
-            onClick={startMessage}
-            className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-sm font-semibold text-neutral-700 hover:border-[#d4580a] hover:text-[#d4580a]"
-          >
-            <MessageCircle className="h-4 w-4" /> Message
-          </button>
           {isAdmin && (
             <button
               onClick={deletePage}

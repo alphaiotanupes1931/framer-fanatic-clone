@@ -92,3 +92,6 @@
 - [x] Display every time with AM/PM, including legacy festival and activation time labels.
 - [x] Add keyword search to every festival tab, searching all text fields on that tab.
 - [x] Thirty-three focused tests pass. Signed-in desktop/mobile checks passed for standalone and festival activation RSVP/cancel, capacity validation, immediate organizer attendee refresh, nested keyword search and no overflow. Temporary test events and RSVPs were removed; nothing was published.
+
+## Person profile header request
+- [x] Share Resident/Visitor public header with owner Public preview, move the existing Message action beside Follow/Following, preserve privacy and normal own-profile controls, and fix preview banner spacing. Six simulated-data desktop/mobile browser checks and seven existing sharing/cache tests pass; latest typecheck reports build OK. Real-account messaging and real profile content were not exercised.

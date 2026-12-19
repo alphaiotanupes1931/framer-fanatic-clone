@@ -1,3 +1,6 @@
+import { PublicPersonHeader } from "@/components/profile/public-person-header";
+import { bannerLabelForArtist } from "@/lib/artist-tabs";
+import { formatCategory } from "@/lib/format-category";
 import { stripHtml } from "@/lib/text-utils";
 import { getFollowedPages } from "@/lib/followed-pages";
 import { FollowOrganizerDialog } from "@/components/tickets/follow-organizer-dialog";
@@ -335,13 +338,13 @@ function ProfilePage() {
       {profile && (
       <>
       {publicPreview && (
-        <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-[#d4580a]/30 bg-[#d4580a]/10 px-3 py-1.5">
-          <div className="text-[10px] font-medium text-[#d4580a] leading-none">
+        <div className="relative mb-3 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-[#d4580a]/30 bg-[#d4580a]/10 px-3 py-2">
+          <div className="text-sm font-medium text-[#d4580a] leading-normal">
             Public preview
           </div>
           <Link
             to="/profile"
-            className="rounded-full bg-[#d4580a] px-2.5 py-1 text-[10px] font-semibold text-white leading-none hover:bg-[#b3480a]"
+            className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-[#d4580a] px-3 py-2 text-sm font-semibold text-white leading-normal"
           >
             Exit
           </Link>
@@ -356,7 +359,11 @@ function ProfilePage() {
             <img src={bannerSrc} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
           )}
           <div className="absolute left-3 top-3 z-10 flex items-center gap-2 sm:left-4 sm:top-4">
-            {isArtist ? (
+            {publicPreview ? ((bannerLabelForArtist(category, profile.role) || formatCategory(category, profile.role)) && (
+              <span className="inline-flex items-center rounded-full bg-black/70 px-3 py-1 text-[10px] font-semibold text-white backdrop-blur sm:text-xs">
+                {bannerLabelForArtist(category, profile.role) || formatCategory(category, profile.role)}
+              </span>
+            )) : isArtist ? (
               <span className="inline-flex items-center rounded-full bg-[#d4580a] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm backdrop-blur sm:text-xs">
                 Artist Page
               </span>
@@ -412,6 +419,13 @@ function ProfilePage() {
         />
 
         <div className="relative px-4 pb-6 sm:px-6">
+          {publicPreview ? (
+            <PublicPersonHeader
+              profile={{ id: profile.id, display_name: profile.display_name, username: profile.username, avatar_url: profile.avatar_url, bio: stripHtml(profile.bio || ""), neighborhood: profile.neighborhood, role: profile.role, category, website: profile.website }}
+              stats={stats} preview onAvatar={() => setAvatarOpen(true)} onFollowList={setFollowList}
+            />
+          ) : (
+          <>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div className="relative h-20 w-20 sm:h-24 sm:w-24">
               <button
@@ -447,16 +461,6 @@ function ProfilePage() {
               </>
               )}
             </div>
-            {publicPreview ? (
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <PageQrCodeButton
-                  path={`/${profile?.username || profile?.id || ""}`}
-                  pageName={profile?.display_name || profile?.username || "this profile"}
-                />
-                <span className="rounded-full bg-[#d4580a] px-4 py-2 text-xs font-semibold text-white">Follow</span>
-                <span className="rounded-full bg-secondary px-4 py-2 text-xs font-semibold">Message</span>
-              </div>
-            ) : (
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <PageQrCodeButton
                 path={`/${profile?.username || profile?.id || ""}`}
@@ -476,7 +480,6 @@ function ProfilePage() {
               <button type="button" onClick={() => setMsgOpen(true)} aria-label="Message followers" className="rounded-full bg-secondary p-2 hover:bg-secondary sm:p-2.5"><MessageCircle className="h-4 w-4" /></button>
               <button type="button" onClick={() => setInviteOpen(true)} aria-label="Invite friends" title="Invite friends to Planet Baltimore" className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-2 text-xs font-semibold hover:bg-secondary sm:py-2.5"><UserPlus className="h-4 w-4" /> invite friends</button>
             </div>
-            )}
           </div>
 
           <div className="mt-4">
@@ -542,6 +545,11 @@ function ProfilePage() {
             <button type="button" onClick={() => setFollowList("following")} className="hover:text-[#d4580a]"><div className="text-base font-bold sm:text-lg">{stats.following}</div><div className="text-muted-foreground">Following</div></button>
             <button type="button" onClick={() => setFollowList("referrals")} className="hover:text-[#d4580a]"><div className="text-base font-bold sm:text-lg">{stats.referrals ?? 0}</div><div className="text-muted-foreground">Referrals</div></button>
           </div>
+
+
+
+          </>
+          )}
 
           {profile && followList && (
             <FollowListDialog
