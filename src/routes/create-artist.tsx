@@ -14,6 +14,9 @@ import { Img } from "@/components/shared/smart-img";
 import { STORED_URL_TTL, compressAvatar } from "@/lib/image-compress";
 import { setMyProfileKind } from "@/lib/profile-kind";
 import { orgSlug } from "@/lib/org-paths";
+import { NeighborhoodSelect } from "@/components/shared/neighborhood-select";
+import { useNeighborhoodNames } from "@/hooks/use-neighborhood-names";
+import { neighborhoodError } from "@/lib/neighborhood-required";
 import { validateArtistRequiredFields, type ArtistRequiredField, type ArtistRequiredFieldErrors } from "@/lib/create-artist-validation";
 
 export const Route = createFileRoute("/create-artist")({
@@ -45,6 +48,7 @@ function CreateArtistPage() {
     avatar_url: "",
     banner_url: "",
   });
+  const neighborhoods = useNeighborhoodNames();
   const [fieldErrors, setFieldErrors] = useState<ArtistRequiredFieldErrors>({});
   const set = <K extends keyof typeof form>(k: K, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -95,6 +99,9 @@ function CreateArtistPage() {
     if (!me) { toast.error("Please sign in"); return; }
     if (!canSubmit) { toast.error("Artist name is required"); return; }
     const errors = validateArtistRequiredFields(form);
+    // Only a neighborhood picked from the shared list counts as selected.
+    const missingHood = neighborhoodError("artist", form.neighborhood, neighborhoods);
+    if (missingHood) errors.neighborhood = missingHood;
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
     setSaving(true);
@@ -151,15 +158,7 @@ function CreateArtistPage() {
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="artist-neighborhood" className="text-sm font-medium">Neighborhood<span className="text-orange"> *</span></Label>
-              <Input
-                id="artist-neighborhood"
-                value={form.neighborhood}
-                onChange={(e) => set("neighborhood", e.target.value)}
-                maxLength={80}
-                aria-invalid={!!fieldErrors.neighborhood}
-                aria-describedby={fieldErrors.neighborhood ? "artist-neighborhood-error" : undefined}
-              />
-              {fieldErrors.neighborhood && <p id="artist-neighborhood-error" role="alert" className="text-xs text-destructive">{fieldErrors.neighborhood}</p>}
+              <NeighborhoodSelect id="artist-neighborhood" value={form.neighborhood} onChange={(v) => set("neighborhood", v)} options={neighborhoods} error={fieldErrors.neighborhood ?? null} />
             </div>
           </div>
           {form.subcategory.trim() && (

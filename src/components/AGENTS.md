@@ -7,3 +7,4 @@
 
 - All date/time entry uses shared/date-time-picker.tsx, preserving date-only and local datetime strings; legacy festival labels remain untouched until an explicit Apply action, so picker changes cannot silently rewrite schedules. All displayed times use explicit AM/PM formatting, including legacy stored clock labels through formatTimeText.
 - ImageCropDialog enables visual crop templates site-wide, including profiles, pages, posts, events and festivals; template selection resets to a centered crop, Banner 3:1 supports headers, and manual adjustment remains optional.
+- Create page forms take Neighborhood from shared/neighborhood-select.tsx, useNeighborhoodNames (the neighborhoods table) and lib/neighborhood-required.ts, so the option list and the Visitor exemption live in one place.

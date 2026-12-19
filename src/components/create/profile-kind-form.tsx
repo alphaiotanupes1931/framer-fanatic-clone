@@ -11,6 +11,9 @@ import { ImageUpload } from "@/components/shared/image-upload";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { orgSlug } from "@/lib/org-paths";
+import { NeighborhoodSelect } from "@/components/shared/neighborhood-select";
+import { useNeighborhoodNames } from "@/hooks/use-neighborhood-names";
+import { neighborhoodError } from "@/lib/neighborhood-required";
 import { useExistingPage, ExistingPageNotice } from "@/components/create/existing-page-notice";
 
 export function ProfileKindForm({ kind, saveLabel }: { kind: "resident" | "visitor"; saveLabel: string }) {
@@ -20,13 +23,8 @@ export function ProfileKindForm({ kind, saveLabel }: { kind: "resident" | "visit
   const [saving, setSaving] = useState(false);
   const kindLabel = kind === "resident" ? "Resident" : "Visitor";
   const { page: existingPage, loading: checkingExisting, refetch: refetchExisting } = useExistingPage(kind, me?.id);
-  const [neighborhoods, setNeighborhoods] = useState<Array<{ id: string; name: string }>>([]);
-  useEffect(() => {
-    void (async () => {
-      const { data } = await supabase.from("neighborhoods").select("id,name").order("name");
-      setNeighborhoods((data ?? []) as Array<{ id: string; name: string }>);
-    })();
-  }, []);
+  const neighborhoods = useNeighborhoodNames();
+  const [hoodError, setHoodError] = useState<string | null>(null);
   const [form, setForm] = useState({
     display_name: "",
     neighborhood: "",
@@ -36,7 +34,10 @@ export function ProfileKindForm({ kind, saveLabel }: { kind: "resident" | "visit
     avatar_url: "",
     banner_url: "",
   });
-  const set = <K extends keyof typeof form>(k: K, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof typeof form>(k: K, v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (k === "neighborhood") setHoodError(null);
+  };
 
   useEffect(() => {
     if (me) {
@@ -56,14 +57,16 @@ export function ProfileKindForm({ kind, saveLabel }: { kind: "resident" | "visit
   const isVisitor = kind === "visitor";
   const canSubmit =
     form.display_name.trim().length > 1 &&
-    (isVisitor ? form.city.trim().length > 1 : form.neighborhood.trim().length > 1);
+    (!isVisitor || form.city.trim().length > 1);
 
   const submit = async () => {
     if (!me) { toast.error("Please sign in"); return; }
     if (existingPage) { toast.error(`You already have a ${kindLabel} page.`); return; }
     if (form.display_name.trim().length < 2) { toast.error("Display name is required"); return; }
     if (isVisitor && form.city.trim().length < 2) { toast.error("City is required"); return; }
-    if (!isVisitor && form.neighborhood.trim().length < 2) { toast.error("Neighborhood is required"); return; }
+    const missingHood = neighborhoodError(kind, form.neighborhood, neighborhoods);
+    setHoodError(missingHood);
+    if (missingHood) { document.getElementById("profile-neighborhood")?.focus(); return; }
     setSaving(true);
     try {
       // Resident/Visitor pages are standalone pages (like artist pages).
@@ -107,16 +110,7 @@ export function ProfileKindForm({ kind, saveLabel }: { kind: "resident" | "visit
       ) : (
         <div className="space-y-1.5">
           <Label className="text-sm font-medium">Neighborhood<span className="text-orange"> *</span></Label>
-          <select
-            value={form.neighborhood}
-            onChange={(e) => set("neighborhood", e.target.value)}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            <option value="">Select neighborhood...</option>
-            {neighborhoods.map((n) => (
-              <option key={n.id} value={n.name}>{n.name}</option>
-            ))}
-          </select>
+          <NeighborhoodSelect id="profile-neighborhood" value={form.neighborhood} onChange={(v) => set("neighborhood", v)} options={neighborhoods} error={hoodError} />
         </div>
       )}
       <div className="space-y-1.5">

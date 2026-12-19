@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/components/app-layout";
@@ -27,6 +27,9 @@ import {
 import { staffLoginCopy, supportsStaffLoginType } from "@/lib/staff-login-copy";
 import { StaffVerifyScreen } from "@/components/create/staff-verify-screen";
 import { orgSlug } from "@/lib/org-paths";
+import { NeighborhoodSelect } from "@/components/shared/neighborhood-select";
+import { useNeighborhoodNames } from "@/hooks/use-neighborhood-names";
+import { neighborhoodError } from "@/lib/neighborhood-required";
 import { ARTS_ORG_LABELS, ARTS_ORG_SUBTYPES, BUSINESS_OFFERS, BUSINESS_SUBTYPES, BUSINESS_SUBTYPE_DESCRIPTIONS } from "@/lib/categories";
 
 export type OrgType = "arts_org" | "business" | "community_assoc" | "group";
@@ -40,7 +43,8 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
   const me = useCurrentProfile();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
-  const [neighborhoods, setNeighborhoods] = useState<Array<{ id: string; name: string }>>([]);
+  const neighborhoods = useNeighborhoodNames();
+  const [hoodError, setHoodError] = useState<string | null>(null);
   // Arts organizations are public-facing listings, so they need enough detail
   // to be useful in the directory.
   const strict = type === "arts_org";
@@ -70,7 +74,10 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
   const [checkingCode, setCheckingCode] = useState(false);
   const supportsStaffLogin = supportsStaffLoginType(type);
   const staffCopy = staffLoginCopy(type);
-  const set = <K extends keyof typeof form>(k: K, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof typeof form>(k: K, v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (k === "neighborhood") setHoodError(null);
+  };
 
   const staffEmail = staff.username.trim().toLowerCase();
   const staffEmailError = staff.username.trim() ? staffEmailProblem(staff.username) : null;
@@ -109,32 +116,27 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
     }
   };
 
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase.from("neighborhoods").select("id,name").order("name");
-      setNeighborhoods((data ?? []) as Array<{ id: string; name: string }>);
-    })();
-  }, []);
-
   const canSubmit = strict
     ? form.name.trim().length > 1 &&
       !!form.subtype &&
       form.tagline.trim().length > 1 &&
       form.bio.trim().length > 9 &&
       form.mission.trim().length > 9 &&
-      form.neighborhood.trim().length > 0 &&
       /.+@.+\..+/.test(form.email.trim())
     : type === "group" || type === "community_assoc"
       ? form.name.trim().length > 1 && form.tagline.trim().length > 1
-      : form.name.trim().length > 1 && form.neighborhood.trim().length > 0 && (type !== "business" || (!!form.subtype && !!form.business_offer));
+      : form.name.trim().length > 1 && (type !== "business" || (!!form.subtype && !!form.business_offer));
 
   const submit = async () => {
     if (!me) { toast.error("Please sign in"); return; }
-    if (!form.neighborhood.trim() && type !== "group") { toast.error("Neighborhood is required"); return; }
     if (!canSubmit) {
       toast.error(strict ? "Please fill in every required field" : type === "group" || type === "community_assoc" ? "Name and short description are required" : type === "business" ? "Business name, type and neighborhood are required" : "Name and neighborhood are required");
       return;
     }
+    // Checked after the other required fields so the inline error is the one thing left to fix.
+    const missingHood = neighborhoodError(type, form.neighborhood, neighborhoods);
+    setHoodError(missingHood);
+    if (missingHood) { document.getElementById("org-neighborhood")?.focus(); return; }
     if (supportsStaffLogin && staffFilled) {
       setStaffTouched(true);
       if (staffEmailError) { toast.error(`Staff email: ${staffEmailError}`); return; }
@@ -288,20 +290,8 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
         </Field>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Neighborhood" required={type !== "group"}>
-          <Select value={form.neighborhood || undefined} onValueChange={(v) => set("neighborhood", v)}>
-            <SelectTrigger className="h-auto w-full rounded-md border-neutral-200 bg-white px-4 py-2.5 text-sm focus:border-[#d4580a] focus:ring-1 focus:ring-[#d4580a]/30">
-              <SelectValue placeholder="Select neighborhood..." />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl border-neutral-200">
-              {neighborhoods.map((n) => (
-                <SelectItem key={n.id} value={n.name} className={SELECT_ITEM}>
-                  {n.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
+        <Field label="Neighborhood" required>
+          <NeighborhoodSelect id="org-neighborhood" value={form.neighborhood} onChange={(v) => set("neighborhood", v)} options={neighborhoods} error={hoodError} />
         </Field>
         <Field label="Email" required={strict}>
           <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} maxLength={200} placeholder="contact@yourorg.org" />
