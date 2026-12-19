@@ -34,8 +34,12 @@ import {
   ARTS_ORG_REQUIRED_FIELDS,
   validateArtsOrgRequiredFields,
   type ArtsOrgFieldErrors,
-  type ArtsOrgRequiredField,
 } from "@/lib/arts-org-required";
+import {
+  BUSINESS_REQUIRED_FIELDS,
+  validateBusinessRequiredFields,
+  type BusinessFieldErrors,
+} from "@/lib/business-required";
 import { ARTS_ORG_LABELS, ARTS_ORG_SUBTYPES, BUSINESS_OFFERS, BUSINESS_SUBTYPES, BUSINESS_SUBTYPE_DESCRIPTIONS } from "@/lib/categories";
 
 export type OrgType = "arts_org" | "business" | "community_assoc" | "group";
@@ -51,10 +55,10 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
   const [saving, setSaving] = useState(false);
   const neighborhoods = useNeighborhoodNames();
   const [hoodError, setHoodError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<ArtsOrgFieldErrors>({});
-  // Arts organizations are public-facing listings, so they need enough detail
-  // to be useful in the directory.
-  const strict = type === "arts_org";
+  const [fieldErrors, setFieldErrors] = useState<ArtsOrgFieldErrors & BusinessFieldErrors>({});
+  // Arts organizations and businesses are public-facing listings, so they need
+  // enough detail to be useful in the directory.
+  const strict = type === "arts_org" || type === "business";
   const [form, setForm] = useState({
     name: "",
     tagline: "",
@@ -87,7 +91,7 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
     setFieldErrors((current) => {
       if (!(k in current)) return current;
       const next = { ...current };
-      delete next[k as ArtsOrgRequiredField];
+      delete next[k as keyof (ArtsOrgFieldErrors & BusinessFieldErrors)];
       return next;
     });
   };
@@ -137,11 +141,21 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
 
   const submit = async () => {
     if (!me) { toast.error("Please sign in"); return; }
-    if (strict) {
+    if (type === "arts_org") {
       const nextErrors = validateArtsOrgRequiredFields(form, neighborhoods);
       setFieldErrors(nextErrors);
       setHoodError(nextErrors.neighborhood ?? null);
       const firstMissing = ARTS_ORG_REQUIRED_FIELDS.find((field) => nextErrors[field]);
+      if (firstMissing) {
+        document.getElementById(`org-${firstMissing}`)?.focus();
+        return;
+      }
+    }
+    if (type === "business") {
+      const nextErrors = validateBusinessRequiredFields(form, neighborhoods);
+      setFieldErrors(nextErrors);
+      setHoodError(nextErrors.neighborhood ?? null);
+      const firstMissing = BUSINESS_REQUIRED_FIELDS.find((field) => nextErrors[field]);
       if (firstMissing) {
         document.getElementById(`org-${firstMissing}`)?.focus();
         return;
@@ -250,8 +264,17 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
       </Field>
       {type === "business" && (
         <>
-          <Field label="What does your business offer?" required>
-            <div className="flex flex-wrap gap-2">
+          <Field label="What does your business offer?" required error={fieldErrors.business_offer} errorId="org-business_offer-error">
+            <div
+              id="org-business_offer"
+              tabIndex={-1}
+              role="group"
+              aria-label="Offer"
+              aria-required
+              aria-invalid={!!fieldErrors.business_offer}
+              aria-describedby={fieldErrors.business_offer ? "org-business_offer-error" : undefined}
+              className="flex flex-wrap gap-2"
+            >
               {BUSINESS_OFFERS.map((t) => (
                 <Button
                   key={t}
@@ -266,9 +289,16 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
               ))}
             </div>
           </Field>
-          <Field label="What type of business is it?" required>
+          <Field label="What type of business is it?" required error={fieldErrors.subtype} errorId="org-subtype-error">
             <Select value={form.subtype || undefined} onValueChange={(v) => set("subtype", v)}>
-              <SelectTrigger className="h-auto w-full rounded-md border-neutral-200 bg-white px-4 py-2.5 text-sm focus:border-[#d4580a] focus:ring-1 focus:ring-[#d4580a]/30">
+              <SelectTrigger
+                id="org-subtype"
+                aria-label="Type"
+                aria-required
+                aria-invalid={!!fieldErrors.subtype}
+                aria-describedby={fieldErrors.subtype ? "org-subtype-error" : undefined}
+                className="h-auto w-full rounded-md border-neutral-200 bg-white px-4 py-2.5 text-sm focus:border-[#d4580a] focus:ring-1 focus:ring-[#d4580a]/30"
+              >
                 <SelectValue placeholder="Select a type..." />
               </SelectTrigger>
               <SelectContent className="rounded-2xl border-neutral-200">
