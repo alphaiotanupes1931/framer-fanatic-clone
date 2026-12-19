@@ -30,6 +30,12 @@ import { orgSlug } from "@/lib/org-paths";
 import { NeighborhoodSelect } from "@/components/shared/neighborhood-select";
 import { useNeighborhoodNames } from "@/hooks/use-neighborhood-names";
 import { neighborhoodError } from "@/lib/neighborhood-required";
+import {
+  ARTS_ORG_REQUIRED_FIELDS,
+  validateArtsOrgRequiredFields,
+  type ArtsOrgFieldErrors,
+  type ArtsOrgRequiredField,
+} from "@/lib/arts-org-required";
 import { ARTS_ORG_LABELS, ARTS_ORG_SUBTYPES, BUSINESS_OFFERS, BUSINESS_SUBTYPES, BUSINESS_SUBTYPE_DESCRIPTIONS } from "@/lib/categories";
 
 export type OrgType = "arts_org" | "business" | "community_assoc" | "group";
@@ -45,6 +51,7 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
   const [saving, setSaving] = useState(false);
   const neighborhoods = useNeighborhoodNames();
   const [hoodError, setHoodError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<ArtsOrgFieldErrors>({});
   // Arts organizations are public-facing listings, so they need enough detail
   // to be useful in the directory.
   const strict = type === "arts_org";
@@ -77,6 +84,12 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
   const set = <K extends keyof typeof form>(k: K, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     if (k === "neighborhood") setHoodError(null);
+    setFieldErrors((current) => {
+      if (!(k in current)) return current;
+      const next = { ...current };
+      delete next[k as ArtsOrgRequiredField];
+      return next;
+    });
   };
 
   const staffEmail = staff.username.trim().toLowerCase();
@@ -117,18 +130,23 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
   };
 
   const canSubmit = strict
-    ? form.name.trim().length > 1 &&
-      !!form.subtype &&
-      form.tagline.trim().length > 1 &&
-      form.bio.trim().length > 9 &&
-      form.mission.trim().length > 9 &&
-      /.+@.+\..+/.test(form.email.trim())
+    ? true
     : type === "group" || type === "community_assoc"
       ? form.name.trim().length > 1 && form.tagline.trim().length > 1
       : form.name.trim().length > 1 && (type !== "business" || (!!form.subtype && !!form.business_offer));
 
   const submit = async () => {
     if (!me) { toast.error("Please sign in"); return; }
+    if (strict) {
+      const nextErrors = validateArtsOrgRequiredFields(form, neighborhoods);
+      setFieldErrors(nextErrors);
+      setHoodError(nextErrors.neighborhood ?? null);
+      const firstMissing = ARTS_ORG_REQUIRED_FIELDS.find((field) => nextErrors[field]);
+      if (firstMissing) {
+        document.getElementById(`org-${firstMissing}`)?.focus();
+        return;
+      }
+    }
     if (!canSubmit) {
       toast.error(strict ? "Please fill in every required field" : type === "group" || type === "community_assoc" ? "Name and short description are required" : type === "business" ? "Business name, type and neighborhood are required" : "Name and neighborhood are required");
       return;
@@ -219,8 +237,16 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
 
   return (
     <div className="space-y-5 rounded-xl border border-neutral-200 bg-white p-5 sm:p-6">
-      <Field label={type === "business" ? "Business name" : "Name"} required>
-        <Input value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={120} placeholder={`Your ${kindLabel.toLowerCase()} name`} />
+      <Field label={type === "business" ? "Business name" : "Name"} required error={fieldErrors.name} errorId="org-name-error">
+        <Input
+          id="org-name"
+          value={form.name}
+          onChange={(e) => set("name", e.target.value)}
+          maxLength={120}
+          placeholder={`Your ${kindLabel.toLowerCase()} name`}
+          aria-invalid={!!fieldErrors.name}
+          aria-describedby={fieldErrors.name ? "org-name-error" : undefined}
+        />
       </Field>
       {type === "business" && (
         <>
@@ -259,9 +285,16 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
         </>
       )}
       {type === "arts_org" && (
-        <Field label="What type of arts organization is it?" required>
+        <Field label="What type of arts organization is it?" required error={fieldErrors.subtype} errorId="org-subtype-error">
           <Select value={form.subtype || undefined} onValueChange={(v) => set("subtype", v)}>
-            <SelectTrigger className="h-9 w-full rounded-md border-neutral-200 bg-white px-3 py-1.5 text-sm focus:border-[#d4580a] focus:ring-1 focus:ring-[#d4580a]/30">
+            <SelectTrigger
+              id="org-subtype"
+              aria-label="Type"
+              aria-required
+              aria-invalid={!!fieldErrors.subtype}
+              aria-describedby={fieldErrors.subtype ? "org-subtype-error" : undefined}
+              className="h-9 w-full rounded-md border-neutral-200 bg-white px-3 py-1.5 text-sm focus:border-[#d4580a] focus:ring-1 focus:ring-[#d4580a]/30"
+            >
               <SelectValue placeholder="Select a type..." />
             </SelectTrigger>
             <SelectContent className="rounded-2xl border-neutral-200">
@@ -277,15 +310,23 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
           )}
         </Field>
       )}
-      <Field label="Short description" required={strict || type === "group" || type === "community_assoc"}>
-        <Input value={form.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={320} placeholder="One line describing what you do" />
+      <Field label="Short description" required={strict || type === "group" || type === "community_assoc"} error={fieldErrors.tagline} errorId="org-tagline-error">
+        <Input
+          id="org-tagline"
+          value={form.tagline}
+          onChange={(e) => set("tagline", e.target.value)}
+          maxLength={320}
+          placeholder="One line describing what you do"
+          aria-invalid={!!fieldErrors.tagline}
+          aria-describedby={fieldErrors.tagline ? "org-tagline-error" : undefined}
+        />
         <p className="text-xs text-neutral-500">This shows right under your page name. Keep it short: 320 characters max ({form.tagline.length}/320).</p>
       </Field>
-      <Field label="About" required={strict}>
+      <Field label="About">
         <Textarea value={form.bio} onChange={(e) => set("bio", e.target.value)} rows={4} maxLength={2000} />
       </Field>
       {(type === "arts_org" || type === "community_assoc" || type === "group") && (
-        <Field label="Mission" required={strict}>
+        <Field label="Mission">
           <Textarea value={form.mission} onChange={(e) => set("mission", e.target.value)} rows={3} maxLength={2000} />
         </Field>
       )}
@@ -293,27 +334,64 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
         <Field label="Neighborhood" required>
           <NeighborhoodSelect id="org-neighborhood" value={form.neighborhood} onChange={(v) => set("neighborhood", v)} options={neighborhoods} error={hoodError} />
         </Field>
-        <Field label="Email" required={strict}>
-          <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} maxLength={200} placeholder="contact@yourorg.org" />
+        <Field label="Email" required={strict} error={fieldErrors.email} errorId="org-email-error">
+          <Input
+            id="org-email"
+            type="email"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+            maxLength={200}
+            placeholder="contact@yourorg.org"
+            aria-invalid={!!fieldErrors.email}
+            aria-describedby={fieldErrors.email ? "org-email-error" : undefined}
+          />
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Phone">
-          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} maxLength={40} />
+        <Field label="Phone" required={strict} error={fieldErrors.phone} errorId="org-phone-error">
+          <Input
+            id="org-phone"
+            value={form.phone}
+            onChange={(e) => set("phone", e.target.value)}
+            maxLength={40}
+            aria-invalid={!!fieldErrors.phone}
+            aria-describedby={fieldErrors.phone ? "org-phone-error" : undefined}
+          />
         </Field>
-        <Field label="Address">
-          <Input value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={200} />
+        <Field label="Address" required={strict} error={fieldErrors.address} errorId="org-address-error">
+          <Input
+            id="org-address"
+            value={form.address}
+            onChange={(e) => set("address", e.target.value)}
+            maxLength={200}
+            aria-invalid={!!fieldErrors.address}
+            aria-describedby={fieldErrors.address ? "org-address-error" : undefined}
+          />
         </Field>
       </div>
       <Field label="Website">
         <Input value={form.website} onChange={(e) => set("website", e.target.value)} placeholder="https://" maxLength={200} />
       </Field>
       <div className="!mt-10 grid grid-cols-[1fr_2fr] gap-4">
-        <Field label="Logo">
-          <ImageUpload value={form.avatar_url} onChange={(v) => set("avatar_url", v)} label="Upload logo" bucket="avatars" aspect={1} />
+        <Field label="Logo" required={strict} error={fieldErrors.avatar_url} errorId="org-avatar_url-error">
+          <div
+            id="org-avatar_url"
+            tabIndex={-1}
+            aria-invalid={!!fieldErrors.avatar_url}
+            aria-describedby={fieldErrors.avatar_url ? "org-avatar_url-error" : undefined}
+          >
+            <ImageUpload value={form.avatar_url} onChange={(v) => set("avatar_url", v)} label="Upload logo" bucket="avatars" aspect={1} />
+          </div>
         </Field>
-        <Field label="Banner image">
-          <ImageUpload value={form.banner_url} onChange={(v) => set("banner_url", v)} label="Upload background" bucket="avatars" aspect={3} hint={BANNER_SPEC} />
+        <Field label="Banner image" required={strict} error={fieldErrors.banner_url} errorId="org-banner_url-error">
+          <div
+            id="org-banner_url"
+            tabIndex={-1}
+            aria-invalid={!!fieldErrors.banner_url}
+            aria-describedby={fieldErrors.banner_url ? "org-banner_url-error" : undefined}
+          >
+            <ImageUpload value={form.banner_url} onChange={(v) => set("banner_url", v)} label="Upload background" bucket="avatars" aspect={3} hint={BANNER_SPEC} />
+          </div>
         </Field>
       </div>
       {supportsStaffLogin && (
@@ -410,13 +488,26 @@ export function OrgForm({ type, kindLabel }: { type: OrgType; kindLabel: string 
   );
 }
 
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+function Field({
+  label,
+  required,
+  error,
+  errorId,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  error?: string | null;
+  errorId?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-1.5">
       <Label className="text-sm font-medium">
         {label}{required && <span className="text-orange"> *</span>}
       </Label>
       {children}
+      {error && <p id={errorId} role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
