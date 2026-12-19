@@ -14,6 +14,7 @@ import { Img } from "@/components/shared/smart-img";
 import { STORED_URL_TTL, compressAvatar } from "@/lib/image-compress";
 import { setMyProfileKind } from "@/lib/profile-kind";
 import { orgSlug } from "@/lib/org-paths";
+import { validateArtistRequiredFields, type ArtistRequiredField, type ArtistRequiredFieldErrors } from "@/lib/create-artist-validation";
 
 export const Route = createFileRoute("/create-artist")({
   component: CreateArtistPage,
@@ -44,7 +45,19 @@ function CreateArtistPage() {
     avatar_url: "",
     banner_url: "",
   });
-  const set = <K extends keyof typeof form>(k: K, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const [fieldErrors, setFieldErrors] = useState<ArtistRequiredFieldErrors>({});
+  const set = <K extends keyof typeof form>(k: K, v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (k === "neighborhood" || k === "avatar_url" || k === "banner_url") {
+      const field = k as ArtistRequiredField;
+      setFieldErrors((errors) => {
+        if (!errors[field]) return errors;
+        const next = { ...errors };
+        delete next[field];
+        return next;
+      });
+    }
+  };
 
   const uploadAvatar = async (file: File) => {
     file = await compressAvatar(file);
@@ -58,7 +71,7 @@ function CreateArtistPage() {
       if (error) throw error;
       const { data, error: signErr } = await supabase.storage.from("avatars").createSignedUrl(path, STORED_URL_TTL);
       if (signErr || !data) throw signErr || new Error("Could not sign URL");
-      setForm((f) => ({ ...f, avatar_url: data.signedUrl }));
+      set("avatar_url", data.signedUrl);
       toast.success("Photo uploaded");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
@@ -81,6 +94,9 @@ function CreateArtistPage() {
   const submit = async () => {
     if (!me) { toast.error("Please sign in"); return; }
     if (!canSubmit) { toast.error("Artist name is required"); return; }
+    const errors = validateArtistRequiredFields(form);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
     setSaving(true);
     try {
       // Artist pages are standalone organization pages. They must NOT change
@@ -134,8 +150,16 @@ function CreateArtistPage() {
               <Input value={form.subcategory} onChange={(e) => set("subcategory", e.target.value)} maxLength={40} placeholder="e.g. Jazz, Spoken Word, Muralist" />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <Label className="text-sm font-medium">Neighborhood</Label>
-              <Input value={form.neighborhood} onChange={(e) => set("neighborhood", e.target.value)} maxLength={80} />
+              <Label htmlFor="artist-neighborhood" className="text-sm font-medium">Neighborhood<span className="text-orange"> *</span></Label>
+              <Input
+                id="artist-neighborhood"
+                value={form.neighborhood}
+                onChange={(e) => set("neighborhood", e.target.value)}
+                maxLength={80}
+                aria-invalid={!!fieldErrors.neighborhood}
+                aria-describedby={fieldErrors.neighborhood ? "artist-neighborhood-error" : undefined}
+              />
+              {fieldErrors.neighborhood && <p id="artist-neighborhood-error" role="alert" className="text-xs text-destructive">{fieldErrors.neighborhood}</p>}
             </div>
           </div>
           {form.subcategory.trim() && (
@@ -150,7 +174,7 @@ function CreateArtistPage() {
             <Input value={form.website} onChange={(e) => set("website", e.target.value)} placeholder="https://" maxLength={200} />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Page photo</Label>
+            <Label className="text-sm font-medium">Page photo<span className="text-orange"> *</span></Label>
             <div className="flex items-center gap-4">
               <div className="relative h-20 w-20 overflow-hidden rounded-full border border-neutral-200 bg-neutral-100">
                 {form.avatar_url ? (
@@ -160,7 +184,14 @@ function CreateArtistPage() {
                 )}
               </div>
               <div>
-                <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                  aria-invalid={!!fieldErrors.avatar_url}
+                  aria-describedby={fieldErrors.avatar_url ? "artist-photo-error" : undefined}
+                >
                   {uploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {form.avatar_url ? "Change photo" : "Upload photo"}
                 </Button>
@@ -174,10 +205,14 @@ function CreateArtistPage() {
                 <p className="mt-1 text-xs text-neutral-500">PNG or JPG, up to 10MB.</p>
               </div>
             </div>
+            {fieldErrors.avatar_url && <p id="artist-photo-error" role="alert" className="text-xs text-destructive">{fieldErrors.avatar_url}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Banner image</Label>
-            <ImageUpload value={form.banner_url} onChange={(v) => setForm((f) => ({ ...f, banner_url: v }))} label="Upload banner image" bucket="avatars" aspect={3} />
+            <Label className="text-sm font-medium">Banner image<span className="text-orange"> *</span></Label>
+            <div aria-invalid={!!fieldErrors.banner_url} aria-describedby={fieldErrors.banner_url ? "artist-banner-error" : undefined}>
+              <ImageUpload value={form.banner_url} onChange={(v) => set("banner_url", v)} label="Upload banner image" bucket="avatars" aspect={3} />
+            </div>
+            {fieldErrors.banner_url && <p id="artist-banner-error" role="alert" className="text-xs text-destructive">{fieldErrors.banner_url}</p>}
           </div>
           <div className="flex justify-end">
             <Button onClick={submit} disabled={!canSubmit || saving}>
