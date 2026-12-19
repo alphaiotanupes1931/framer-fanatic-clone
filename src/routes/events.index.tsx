@@ -89,7 +89,7 @@ function fmtDateLong(iso: string) {
   return `${day} · ${time}`;
 }
 
-const CATEGORIES = ["All", "Music", "Art", "Community", "Family", "Nightlife", "Food", "Wellness", "Education", "Sports", "Networking", "Festival"] as const;
+const CATEGORIES = ["All", "Music", "Art", "Community", "Family", "Nightlife", "Food", "Wellness", "Education", "Sports", "Networking"] as const;
 
 function BigEventCard({ e, onOpen }: { e: EventRow; onOpen: () => void }) {
   const priced = isPaidEvent(e);
