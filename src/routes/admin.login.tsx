@@ -70,6 +70,7 @@ function AdminLoginPage() {
           <Img src={pbLogo} alt="Planet Baltimore" className="mx-auto mb-3 h-12 w-12 object-contain" />
           <h1 className="text-2xl font-bold">Admin login</h1>
           <p className="mt-1 text-sm text-muted-foreground">Restricted area. Enter credentials to continue.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Use the admin username and password shared with your team, not an email address. Staff and board members sign in at the Staff login page instead.</p>
         </div>
         <div role="form" className="space-y-4 rounded-2xl border border-border bg-card p-6">
           <div className="space-y-1.5">
